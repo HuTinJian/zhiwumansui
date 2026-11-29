@@ -1249,6 +1249,424 @@
         max-height: 86dvh;
       }
     }
+
+    /* ============================================================
+       🛰️ 「无效处理」检查弹窗（#invalidCheckModal）
+       ------------------------------------------------------------
+       不是普通转圈：左边雷达扫线 + 右边四段进度 / 百分比 / 逐条日志。
+       颜色全部走全站变量（墨 / 金 / 朱砂 / 青瓷），浅色深色自动跟随；
+       动画只有雷达、圆环、光点、进度流光和日志滑入，低配机也不吃力。
+       【回退办法】删掉本段 + 弹窗 HTML + js 里 runInvalidCheck / icm* 一组函数即可。
+       ============================================================ */
+    #invalidCheckModal .modal-content.icm-content {
+      max-width: min(600px, 94vw);
+      width: min(600px, 94vw);
+      padding: 24px 24px 18px;
+    }
+    .icm-head { flex: 0 0 auto; }
+    .icm-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      letter-spacing: 1.6px;
+      color: var(--gold-ink);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .icm-eyebrow .icm-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--gold);
+      animation: icmDot 1.6s ease-out infinite;
+    }
+    #invalidCheckTitle {
+      font-size: 1.22rem;
+      line-height: 1.4;
+      margin-bottom: 6px;
+      color: var(--primary-ink);
+      transition: color var(--dur) var(--ease-soft);
+    }
+    /* 这条 p 要盖过 .modal-content p 的 20px 下边距与 pre-wrap */
+    #invalidCheckModal .icm-sub {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 6px 10px;
+      font-size: 0.82rem;
+      color: var(--text);
+      margin-bottom: 16px;
+      white-space: normal;
+    }
+    #invalidCheckModal .icm-sub b {
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      letter-spacing: 0.5px;
+      color: var(--primary-ink);
+      word-break: break-all;
+    }
+    #invalidCheckModal .icm-sub-tip {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    /* 巡检终端：左雷达 + 右 HUD */
+    .icm-console {
+      position: relative;
+      display: grid;
+      grid-template-columns: 132px minmax(0, 1fr);
+      gap: 16px;
+      align-items: center;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background:
+        linear-gradient(180deg, rgba(var(--ink-rgb), 0.045), rgba(var(--ink-rgb), 0) 58%),
+        var(--bg-soft);
+      overflow: hidden;
+    }
+    /* CRT 扫描线：极淡，只在终端底上，不挡内容 */
+    .icm-console::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        180deg,
+        rgba(var(--ink-rgb), 0.035) 0 1px,
+        transparent 1px 3px
+      );
+      opacity: 0.65;
+    }
+    .icm-radar-wrap {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+    }
+    .icm-radar {
+      position: relative;
+      width: 126px;
+      height: 126px;
+      border-radius: 50%;
+      border: 1px solid rgba(var(--gold-rgb), 0.42);
+      background:
+        radial-gradient(circle at 50% 50%, rgba(var(--gold-rgb), 0.14), rgba(var(--gold-rgb), 0.02) 62%, transparent 72%),
+        var(--bg-card);
+      box-shadow:
+        inset 0 0 26px rgba(var(--gold-rgb), 0.10),
+        0 0 0 5px rgba(var(--ink-rgb), 0.03);
+      overflow: hidden;
+    }
+    .icm-grid {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background-image:
+        linear-gradient(rgba(var(--ink-rgb), 0.10) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(var(--ink-rgb), 0.10) 1px, transparent 1px);
+      background-size: 21px 21px;
+      opacity: 0.5;
+    }
+    .icm-ring {
+      position: absolute;
+      border: 1px solid rgba(var(--gold-rgb), 0.30);
+      border-radius: 50%;
+      animation: icmRing 2.8s var(--ease-soft) infinite;
+    }
+    .icm-ring.r1 { inset: 18%; animation-delay: 0s; }
+    .icm-ring.r2 { inset: 34%; animation-delay: 0.35s; }
+    .icm-ring.r3 { inset: 50%; animation-delay: 0.7s; }
+    .icm-cross {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background:
+        linear-gradient(90deg, transparent calc(50% - 0.5px), rgba(var(--gold-rgb), 0.55) calc(50% - 0.5px), rgba(var(--gold-rgb), 0.55) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+        linear-gradient(180deg, transparent calc(50% - 0.5px), rgba(var(--gold-rgb), 0.55) calc(50% - 0.5px), rgba(var(--gold-rgb), 0.55) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+      opacity: 0.55;
+    }
+    .icm-sweep {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(
+        from 0deg,
+        rgba(var(--gold-rgb), 0) 0deg,
+        rgba(var(--gold-rgb), 0) 286deg,
+        rgba(var(--gold-rgb), 0.30) 340deg,
+        rgba(var(--gold-rgb), 0.80) 358deg,
+        rgba(var(--gold-rgb), 0) 360deg
+      );
+      animation: icmSweep 2.1s linear infinite;
+    }
+    .icm-target {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 7px;
+      height: 7px;
+      margin: -3.5px 0 0 -3.5px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: icmTargetPulse 1.7s var(--ease-soft) infinite;
+    }
+    .icm-blip {
+      position: absolute;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 6px rgba(var(--gold-rgb), 0.85);
+      opacity: 0;
+      animation: icmBlip 2.6s ease-out infinite;
+    }
+    .icm-blip.b1 { top: 28%; left: 63%; animation-delay: 0.35s; }
+    .icm-blip.b2 { top: 66%; left: 34%; animation-delay: 1.1s; }
+    .icm-blip.b3 { top: 57%; left: 72%; animation-delay: 1.8s; }
+    .icm-radar-label {
+      font-family: var(--font-mono);
+      font-size: 0.58rem;
+      letter-spacing: 1.8px;
+      color: var(--gold-ink);
+      text-transform: uppercase;
+      opacity: 0.9;
+    }
+
+    /* HUD：步骤 / 进度 / 日志 */
+    .icm-hud { min-width: 0; z-index: 1; }
+    .icm-steps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+    .icm-step {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      color: var(--text-muted);
+      background: var(--bg-card);
+      white-space: nowrap;
+      transition: all var(--dur) var(--ease-soft);
+    }
+    .icm-step b { font-weight: 700; font-size: 0.58rem; opacity: 0.75; }
+    .icm-step.active {
+      border-color: var(--gold);
+      color: var(--gold-ink);
+      background: rgba(var(--gold-rgb), 0.12);
+      transform: translateY(-1px);
+    }
+    .icm-step.done {
+      border-color: var(--accent-mist-line);
+      color: var(--accent-mist);
+      background: var(--accent-mist-soft);
+    }
+    .icm-bar-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+      font-size: 0.76rem;
+    }
+    .icm-phase { color: var(--text); font-weight: 600; }
+    .icm-pct {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--gold-ink);
+    }
+    .icm-bar {
+      position: relative;
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(var(--ink-rgb), 0.10);
+      border: 1px solid rgba(var(--ink-rgb), 0.08);
+      overflow: hidden;
+    }
+    .icm-bar-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--gold), var(--accent));
+      box-shadow: 0 0 8px rgba(var(--gold-rgb), 0.45);
+      transition: width 0.35s var(--ease-soft);
+    }
+    .icm-bar-fill::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        115deg,
+        rgba(255, 255, 255, 0.22) 0 6px,
+        rgba(255, 255, 255, 0) 6px 14px
+      );
+      animation: icmBarShine 0.9s linear infinite;
+    }
+    .icm-bar-ticks {
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        90deg,
+        transparent 0 calc(25% - 1px),
+        rgba(var(--ink-rgb), 0.25) calc(25% - 1px) 25%
+      );
+      pointer-events: none;
+    }
+    .icm-log {
+      list-style: none;
+      margin: 9px 0 0;
+      padding: 7px 9px;
+      height: 84px;
+      overflow: hidden;
+      border-radius: 9px;
+      border: 1px solid rgba(var(--ink-rgb), 0.10);
+      background: rgba(var(--ink-rgb), 0.035);
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      line-height: 1.55;
+      color: var(--text);
+    }
+    .icm-log-item {
+      display: flex;
+      gap: 6px;
+      animation: icmLogIn 0.3s var(--ease-out) both;
+    }
+    .icm-log-item::before {
+      content: "›";
+      color: var(--gold-ink);
+      flex: 0 0 auto;
+    }
+    .icm-log-item.ok { color: var(--accent-mist); }
+    .icm-log-item.warn { color: var(--gold-ink); }
+    .icm-log-item.fail { color: var(--danger); }
+    .icm-log-item.muted { color: var(--text-muted); }
+
+    /* 结果块：按 ok / warn / fail 换边框和底色 */
+    .icm-result {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin-top: 14px;
+      padding: 10px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--gold);
+      background: var(--bg-soft);
+      font-size: 0.82rem;
+      line-height: 1.65;
+      animation: icmLogIn 0.28s var(--ease-out) both;
+    }
+    .icm-result[hidden] { display: none; }
+    .icm-result b { font-size: 0.88rem; color: var(--primary-ink); }
+    .icm-result span { color: var(--text); white-space: pre-line; }
+    .icm-result[data-tone="ok"] { border-left-color: var(--accent-mist); background: var(--accent-mist-soft); }
+    .icm-result[data-tone="ok"] b { color: var(--accent-mist); }
+    .icm-result[data-tone="warn"] { border-left-color: var(--gold); background: var(--gold-bg); }
+    .icm-result[data-tone="warn"] b { color: var(--gold-ink); }
+    .icm-result[data-tone="fail"] { border-left-color: var(--danger); background: var(--danger-bg); }
+    .icm-result[data-tone="fail"] b { color: var(--danger); }
+
+    /* 检测到「仍然有效」时的二次确认区：默认隐藏，只在需要访客表态时出现 */
+    .icm-decide {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 11px 13px;
+      border: 1px dashed var(--gold);
+      border-radius: 10px;
+      background: var(--gold-bg);
+      animation: icmLogIn 0.28s var(--ease-out) both;
+    }
+    .icm-decide[hidden] { display: none; }
+    #invalidCheckModal .icm-decide-q {
+      margin: 0;
+      font-size: 0.85rem;
+      line-height: 1.7;
+      color: var(--text);
+      white-space: normal;
+    }
+    .icm-decide-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    .icm-decide-actions .btn {
+      font-size: 0.82rem;
+      padding: 7px 14px;
+    }
+
+    /* 结束态：标题换色，雷达停转 */
+    .icm-content.is-ok #invalidCheckTitle { color: var(--accent-mist); }
+    .icm-content.is-warn #invalidCheckTitle { color: var(--gold-ink); }
+    .icm-content.is-fail #invalidCheckTitle { color: var(--danger); }
+    .icm-content.is-ok .icm-radar { border-color: var(--accent-mist-line); }
+    .icm-content.is-fail .icm-radar { border-color: var(--danger-light); }
+    .icm-content.is-ok .icm-target { background: var(--accent-mist); animation-play-state: paused; }
+    .icm-content.is-ok .icm-sweep,
+    .icm-content.is-fail .icm-sweep { animation-play-state: paused; opacity: 0.25; }
+    .icm-content.is-ok .icm-ring,
+    .icm-content.is-fail .icm-ring { animation-play-state: paused; opacity: 0.35; }
+
+    .icm-actions { margin-top: 14px; }
+    #invalidCheckModal .btn[disabled] { opacity: 0.55; cursor: progress; }
+
+    @keyframes icmSweep { to { transform: rotate(360deg); } }
+    @keyframes icmRing {
+      0%, 100% { opacity: 0.2; transform: scale(1); }
+      50% { opacity: 0.75; transform: scale(1.05); }
+    }
+    @keyframes icmBlip {
+      0%, 68%, 100% { opacity: 0; transform: scale(0.5); }
+      10%, 30% { opacity: 1; transform: scale(1); }
+    }
+    @keyframes icmTargetPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0.45), 0 0 10px rgba(var(--accent-rgb), 0.6); }
+      50% { box-shadow: 0 0 0 7px rgba(var(--accent-rgb), 0), 0 0 14px rgba(var(--accent-rgb), 0.8); }
+    }
+    @keyframes icmDot {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(var(--gold-rgb), 0.45); }
+      50% { box-shadow: 0 0 0 5px rgba(var(--gold-rgb), 0); }
+    }
+    @keyframes icmBarShine { to { transform: translateX(16px); } }
+    @keyframes icmLogIn {
+      from { opacity: 0; transform: translateX(-6px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    @media (max-width: 560px) {
+      #invalidCheckModal .modal-content.icm-content {
+        max-width: 94vw;
+        width: 94vw;
+        padding: 18px 15px 14px;
+      }
+      .icm-console {
+        grid-template-columns: 100px minmax(0, 1fr);
+        gap: 11px;
+        padding: 11px;
+      }
+      .icm-radar { width: 96px; height: 96px; }
+      .icm-radar-label { font-size: 0.52rem; letter-spacing: 1.2px; }
+      .icm-log { height: 72px; font-size: 0.62rem; }
+      .icm-step { font-size: 0.58rem; padding: 2px 5px; }
+      #invalidCheckTitle { font-size: 1.08rem; }
+      .icm-decide-actions { flex-direction: column-reverse; }
+      .icm-decide-actions .btn { width: 100%; }
+    }
+  
 </style>
 </head>
 <body>
@@ -1415,7 +1833,7 @@
     <div class="modal-content">
       <h2>📌 问题上报</h2>
       <p class="myrep-note">
-        这些是<b>你这台浏览器</b>上报过的东西，共 <span class="myrep-count" id="myRepCount">0</span> 条。
+        这里只显示后台收到的上报记录与审核结果，实时同步。
         后台还没处理的可以点「↩️ 撤回」；已经下架的由管理员那边定，你自己改不了。
       </p>
       <!-- 两类上报的切换：只切这一个弹窗里显示哪一类，不发请求 -->
@@ -1436,6 +1854,77 @@
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" id="myRepRestoreAll" disabled>↩️ 全部撤回</button>
         <button type="button" class="btn btn-primary" id="myRepClose">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🛰️ 「无效处理」检查弹窗：点「🚫 无效处理」后先开它，把一次真实的上报跑成一段看得见的扫描流程。
+       作用有两个：① 挡住「连点好几下」—— 打开时全站 .btn-invalid 一起 disabled，直到流程结束；
+       ② 把「检测 / 上报」的真实进度一条条打出来，访客不会以为点了没反应。
+       弹窗不给 ESC / 遮罩关闭（data-no-esc），加载中也没有可点的按钮；只有出结果后才放行「完成」。
+       【回退办法】删掉这个弹窗、页面底部的 #invalidCheckModal 样式块、以及 js 里的 runInvalidCheck 与 icm* 一组函数，
+       并把 toggleInvalidReport 里「没报过 → runInvalidCheck(btn)」改回原来的 sendInvalidReport 分支。 -->
+  <div class="modal" id="invalidCheckModal" data-no-esc="true">
+    <div class="modal-content icm-content" role="document">
+      <div class="icm-head">
+        <span class="icm-eyebrow"><i class="icm-dot"></i> ROBLOX · 音频资产巡检</span>
+        <h2 id="invalidCheckTitle">正在检查ID是否无效中...</h2>
+        <p class="icm-sub">目标 ID：<b id="invalidCheckId">—</b><span class="icm-sub-tip">请保持页面打开，不要重复点击</span></p>
+      </div>
+
+      <div class="icm-console" id="invalidCheckConsole">
+        <div class="icm-radar-wrap">
+          <div class="icm-radar" aria-hidden="true">
+            <span class="icm-grid"></span>
+            <span class="icm-ring r1"></span>
+            <span class="icm-ring r2"></span>
+            <span class="icm-ring r3"></span>
+            <span class="icm-cross"></span>
+            <span class="icm-sweep"></span>
+            <span class="icm-blip b1"></span>
+            <span class="icm-blip b2"></span>
+            <span class="icm-blip b3"></span>
+            <span class="icm-target"></span>
+          </div>
+          <div class="icm-radar-label"><span id="invalidCheckRadarLabel">SCANNING</span></div>
+        </div>
+
+        <div class="icm-hud">
+          <div class="icm-steps" id="invalidCheckSteps">
+            <span class="icm-step active" data-step="1"><b>01</b> 锁定</span>
+            <span class="icm-step" data-step="2"><b>02</b> 探测</span>
+            <span class="icm-step" data-step="3"><b>03</b> 判定</span>
+            <span class="icm-step" data-step="4"><b>04</b> 上报</span>
+          </div>
+          <div class="icm-bar-row">
+            <span class="icm-phase" id="invalidCheckPhase">锁定目标</span>
+            <b class="icm-pct" id="invalidCheckPct">0%</b>
+          </div>
+          <div class="icm-bar" role="progressbar" aria-label="检查进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <span class="icm-bar-fill" id="invalidCheckBar"></span>
+            <span class="icm-bar-ticks" aria-hidden="true"></span>
+          </div>
+          <ul class="icm-log" id="invalidCheckLog" aria-live="polite"></ul>
+        </div>
+      </div>
+
+      <div class="icm-result" id="invalidCheckResult" role="status" aria-live="polite" hidden>
+        <b id="invalidCheckResultTitle"></b>
+        <span id="invalidCheckResultText"></span>
+      </div>
+
+      <!-- 检测发现「还能正常播放」时，不替访客做决定：先问一句要不要坚持上报。
+           两颗按钮由 js 的 icmAskDecision() 接管；选完才继续。 -->
+      <div class="icm-decide" id="invalidCheckDecide" hidden>
+        <p class="icm-decide-q" id="invalidCheckDecideQ">检测显示这个 ID 现在还能正常取到音频。你确定它对你是无效的吗？</p>
+        <div class="icm-decide-actions">
+          <button type="button" class="btn btn-secondary" id="invalidCheckGiveUp">先不报了</button>
+          <button type="button" class="btn btn-primary" id="invalidCheckInsist">我确定，仍要上报</button>
+        </div>
+      </div>
+
+      <div class="modal-actions icm-actions">
+        <button type="button" class="btn btn-primary" id="invalidCheckClose" disabled>检查中…</button>
       </div>
     </div>
   </div>
@@ -2697,10 +3186,12 @@ const AUX_TIMEOUT = 700;
     const verifiedIds = new Map();
 
     /* 返回 'invalid' / 'valid' / 'unknown'。任何异常一律 unknown（宁可没检出，也不误判）。 */
-    async function verifyMusicId(id) {
+    async function verifyMusicId(id, force) {
       const sid = String(id || '').trim();
       if (!sid) return 'unknown';
-      if (verifiedIds.has(sid)) return verifiedIds.get(sid);
+      /* force = 检查弹窗用：不吃「本次会话已经查过」的缓存，现场重新问一次；
+         试听那条路（verifyPreview）仍然走缓存，避免每次点试听都慢半拍。 */
+      if (!force && verifiedIds.has(sid)) return verifiedIds.get(sid);
 
       let status = 'unknown';
       try {
@@ -3001,10 +3492,377 @@ const AUX_TIMEOUT = 700;
       return true;
     }
 
+    /* ============================================================
+       🛰️ 「无效处理」的检查弹窗（2026-11-29）
+       ------------------------------------------------------------
+       站主要求：点「🚫 无效处理」后先弹「正在检查ID是否无效中...」，
+       下面像游戏一样转起来并实时打出加载内容；顺便把「连点好几下」挡住。
+       真正跑的事情只有两件，而且都是真的：
+         ① verifyMusicId(id) —— 走 /api/invalid/verify 问 Roblox 音频取件接口；
+         ② sendInvalidReport([...]) —— 原来的上报接口。
+       进度条 / 日志只是这两件事的可视化外壳：网络快时按最短 1.7s 放慢节奏，
+       网络慢时如实停在当前段等结果，不会先冲到 100% 再假装失败。
+       【回退办法】删掉本段 + 弹窗 HTML + 样式，并把 toggleInvalidReport 末尾
+       的 runInvalidCheck(btn) 改回原来的 sendInvalidReport 分支。
+       ============================================================ */
+    const INVALID_CHECK_MIN_MS = 1700;      /* 最短展示时长（毫秒）：太快会像闪一下，让人以为没反应 */
+    const INVALID_CHECK_COOLDOWN_MS = 700;  /* 关窗后的冷却：防止刚关就再点 */
+    let invalidBusy = false;
+    let invalidCheckPump = 0;
+    let invalidCheckAutoClose = 0;
+    let invalidCheckProgress = 0;
+    let invalidCheckCap = 0;
+    let invalidCheckStartedAt = 0;
+    let invalidCooldownUntil = 0;
+    let invalidCheckDecisionResolve = null;   /* 「仍要上报 / 先不报了」的挂起 Promise */
+
+    function icmById(id) { return document.getElementById(id); }
+    function icmSleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+
+    /* 进度条：数字与宽度一起走，同时更新 aria-valuenow */
+    function icmSetProgress(value) {
+      const v = Math.max(0, Math.min(100, value));
+      invalidCheckProgress = v;
+      const bar = icmById('invalidCheckBar');
+      const pct = icmById('invalidCheckPct');
+      const box = document.querySelector('#invalidCheckModal .icm-bar');
+      if (bar) bar.style.width = v.toFixed(1) + '%';
+      if (pct) pct.textContent = Math.round(v) + '%';
+      if (box) box.setAttribute('aria-valuenow', String(Math.round(v)));
+    }
+
+    /* 自动推进：每 80ms 往「当前段的上限」挪一点，越接近上限越慢，
+       看起来像真的在扫描，而不是一根匀速假进度条。 */
+    function icmStartPump() {
+      clearInterval(invalidCheckPump);
+      invalidCheckPump = setInterval(() => {
+        if (invalidCheckProgress >= invalidCheckCap) return;
+        const step = Math.max(0.35, (invalidCheckCap - invalidCheckProgress) * 0.11);
+        icmSetProgress(Math.min(invalidCheckCap, invalidCheckProgress + step));
+      }, 80);
+    }
+    function icmStopPump() { clearInterval(invalidCheckPump); invalidCheckPump = 0; }
+    function icmSetCap(cap) { invalidCheckCap = Math.max(0, Math.min(96, cap)); }
+
+    /* 四段步骤条：active = 正在做，done = 已做过 */
+    function icmStep(n) {
+      const box = icmById('invalidCheckSteps');
+      if (!box) return;
+      box.querySelectorAll('.icm-step').forEach(el => {
+        const step = Number(el.dataset.step || 0);
+        el.classList.toggle('active', step === n);
+        el.classList.toggle('done', step < n);
+      });
+    }
+    function icmPhase(text) {
+      const el = icmById('invalidCheckPhase');
+      if (el) el.textContent = text;
+    }
+    /* 日志只留最近 6 条：小屏也不会把弹窗撑得老高 */
+    function icmLog(text, tone) {
+      const list = icmById('invalidCheckLog');
+      if (!list) return;
+      const li = document.createElement('li');
+      li.className = 'icm-log-item' + (tone ? ' ' + tone : '');
+      li.textContent = text;
+      list.appendChild(li);
+      while (list.children.length > 6) list.removeChild(list.firstElementChild);
+      list.scrollTop = list.scrollHeight;
+    }
+
+    /* 打开前重置：每次点都从 0% / 第一段开始，不残留上一次的结论 */
+    function icmReset(id) {
+      const content = document.querySelector('#invalidCheckModal .icm-content');
+      if (content) content.classList.remove('is-ok', 'is-warn', 'is-fail');
+      const title = icmById('invalidCheckTitle');
+      if (title) title.textContent = '正在检查ID是否无效中...';
+      const idEl = icmById('invalidCheckId');
+      if (idEl) idEl.textContent = id;
+      const radarLabel = icmById('invalidCheckRadarLabel');
+      if (radarLabel) radarLabel.textContent = 'SCANNING';
+      const log = icmById('invalidCheckLog');
+      if (log) log.innerHTML = '';
+      const result = icmById('invalidCheckResult');
+      if (result) { result.hidden = true; result.removeAttribute('data-tone'); }
+      const decide = icmById('invalidCheckDecide');
+      if (decide) decide.hidden = true;
+      invalidCheckDecisionResolve = null;
+      const closeBtn = icmById('invalidCheckClose');
+      if (closeBtn) { closeBtn.disabled = true; closeBtn.textContent = '检查中…'; }
+      icmStep(1);
+      icmPhase('锁定目标');
+      invalidCheckCap = 10;
+      icmSetProgress(0);
+      icmStartPump();
+    }
+
+    /* 收尾：停进度、点亮结论块、放行「完成」按钮 */
+    function icmSettle(tone, titleText, resultTitle, resultText) {
+      icmStopPump();
+      icmSetCap(100);
+      icmSetProgress(100);
+      const content = document.querySelector('#invalidCheckModal .icm-content');
+      if (content) {
+        content.classList.remove('is-ok', 'is-warn', 'is-fail');
+        content.classList.add('is-' + tone);
+      }
+      const title = icmById('invalidCheckTitle');
+      if (title) title.textContent = titleText;
+      const radarLabel = icmById('invalidCheckRadarLabel');
+      if (radarLabel) radarLabel.textContent = tone === 'ok' ? 'VERIFIED' : (tone === 'warn' ? 'REVIEW' : 'FAILED');
+      icmPhase(tone === 'fail' ? '已中止' : '检查完成');
+      icmStep(5);
+      const result = icmById('invalidCheckResult');
+      if (result) {
+        result.hidden = false;
+        result.setAttribute('data-tone', tone);
+        const t = icmById('invalidCheckResultTitle');
+        const d = icmById('invalidCheckResultText');
+        if (t) t.textContent = resultTitle;
+        if (d) d.textContent = resultText;
+      }
+      const decide = icmById('invalidCheckDecide');
+      if (decide) decide.hidden = true;
+      invalidCheckDecisionResolve = null;
+      const closeBtn = icmById('invalidCheckClose');
+      if (closeBtn) {
+        closeBtn.disabled = false;
+        closeBtn.textContent = '完成';
+        setTimeout(() => { try { closeBtn.focus({ preventScroll: true }); } catch (e) {} }, 30);
+      }
+    }
+
+    /* 只更新结论块（不结束流程）：第 2 次检测等待、有效 ID 的二次确认都用它 */
+    function icmShowResult(tone, resultTitle, resultText) {
+      const result = icmById('invalidCheckResult');
+      if (!result) return;
+      result.hidden = false;
+      result.setAttribute('data-tone', tone);
+      const t = icmById('invalidCheckResultTitle');
+      const d = icmById('invalidCheckResultText');
+      if (t) t.textContent = resultTitle;
+      if (d) d.textContent = resultText;
+    }
+
+    /* 检测到「其实还能播放」时，让访客自己决定：坚持上报，还是先算了。
+       返回 true = 仍要上报；false = 放弃 / 不确定。 */
+    function icmAskDecision() {
+      return new Promise(resolve => {
+        invalidCheckDecisionResolve = resolve;
+        const box = icmById('invalidCheckDecide');
+        if (box) box.hidden = false;
+        const closeBtn = icmById('invalidCheckClose');
+        if (closeBtn) closeBtn.textContent = '等待你的选择…';
+        const giveUp = icmById('invalidCheckGiveUp');
+        if (giveUp) setTimeout(() => { try { giveUp.focus({ preventScroll: true }); } catch (e) {} }, 30);
+      });
+    }
+    function icmDecisionDone(insist) {
+      const box = icmById('invalidCheckDecide');
+      if (box) box.hidden = true;
+      const fn = invalidCheckDecisionResolve;
+      invalidCheckDecisionResolve = null;
+      if (fn) fn(insist);
+    }
+
+    /* 全站这颗按钮一起锁：连点时别的行也点不动，杜绝「一排里连点好几首」 */
+    function setInvalidButtonsLocked(locked) {
+      if (!dom.songList) return;
+      dom.songList.querySelectorAll('.btn-invalid').forEach(btn => {
+        btn.disabled = locked;
+        if (locked) btn.setAttribute('aria-disabled', 'true');
+        else btn.removeAttribute('aria-disabled');
+      });
+    }
+
+    /* 关窗：清定时器、停进度、交给 closeModal（真正的解锁在 zm:modalclose 里做） */
+    function closeInvalidCheck() {
+      clearTimeout(invalidCheckAutoClose);
+      invalidCheckAutoClose = 0;
+      icmStopPump();
+      if (invalidCheckDecisionResolve) icmDecisionDone(false);
+      closeModal('invalidCheckModal');
+    }
+
+    /* 主流程：真的去查、真的去报，界面只是把这两步画出来 */
+    async function runInvalidCheck(btn) {
+      const id = String(btn.dataset.id || '');
+      if (!id) return;
+      const name = btn.dataset.name || '';
+      const category = btn.dataset.category || '';
+
+      invalidBusy = true;
+      invalidCheckStartedAt = Date.now();
+      setInvalidButtonsLocked(true);
+      icmReset(id);
+      openModal('invalidCheckModal');
+
+      let verdict = 'unknown';
+
+      try {
+        /* ① 锁定目标（纯本地，很快） */
+        icmLog('SYS · 已锁定目标 ID ' + id, 'ok');
+        icmSetCap(18);
+        await icmSleep(260);
+
+        /* ② 真正问 Roblox：/api/invalid/verify */
+        icmStep(2);
+        icmPhase('建立检测通道');
+        icmLog('NET · 正在连接 Roblox 资产检测节点…');
+        icmSetCap(42);
+        await icmSleep(260);
+
+        verdict = await verifyMusicId(id, true);
+        await icmSleep(360);
+
+        if (verdict === 'invalid') {
+          icmLog('VER · 取件接口返回 403 / 404：取不到音频', 'ok');
+        } else if (verdict === 'valid') {
+          icmLog('VER · 取件接口返回 200 / 206：音频仍可访问', 'warn');
+        } else {
+          icmLog('VER · 第 1 次检测没给出明确结论', 'muted');
+        }
+
+        /* ③ 判定（这里只负责把结论说清楚，真正下架由后台做） */
+        icmStep(3);
+        icmPhase('判定结果');
+        icmSetCap(72);
+        await icmSleep(360);
+
+        /* 查不出：按站主要求，先明确告诉访客「暂时无法确定」，等第 2 次检查。
+           注意 unknown 不会被 verifyMusicId 缓存，所以第 2 次是真的重新问一次。 */
+        if (verdict === 'unknown') {
+          icmPhase('等待第 2 次检查');
+          const waitTitle = icmById('invalidCheckTitle');
+          if (waitTitle) waitTitle.textContent = '暂时无法确定该 ID 是否无效，等待第 2 次检查…';
+          icmSetCap(70);
+          icmShowResult('warn', '暂时无法确定该 ID 是否无效', '第 1 次检测没拿到明确结论。为避免误判，正在等待第 2 次检查（约 2 秒）…');
+          icmLog('HOLD · 第 1 次检测未给结论，2 秒后自动复查', 'warn');
+          await icmSleep(2000);
+
+          icmPhase('第 2 次检测');
+          const retryTitle = icmById('invalidCheckTitle');
+          if (retryTitle) retryTitle.textContent = '正在进行第 2 次检查…';
+          icmSetCap(78);
+          icmLog('RETRY · 开始第 2 次检测…', 'warn');
+          verdict = await verifyMusicId(id, true);
+          await icmSleep(320);
+          if (verdict === 'invalid') {
+            icmLog('VER · 第 2 次检测：取不到音频，确认无效', 'ok');
+          } else if (verdict === 'valid') {
+            icmLog('VER · 第 2 次检测：音频仍可访问', 'warn');
+          } else {
+            icmLog('VER · 第 2 次检测仍未给出明确结论', 'muted');
+          }
+        }
+
+        /* 还能播放：不替访客做决定，先问一句要不要坚持上报 */
+        if (verdict === 'valid') {
+          icmPhase('等待你确认');
+          const askTitle = icmById('invalidCheckTitle');
+          if (askTitle) askTitle.textContent = '检测结果：这个 ID 还能正常播放';
+          icmSetCap(76);
+          icmShowResult('warn', '检测结果：这个 ID 还能正常播放', 'Roblox 的音频接口现在仍能取到这首音频。可能它确实没坏，也可能是你那边网络 / 地区临时抽风。');
+          icmLog('ASK · 检测到音频仍可访问，等你确认是否坚持上报', 'warn');
+          const insist = await icmAskDecision();
+          if (!insist) {
+            icmSettle('warn', '✅ 检测完成 · 这个 ID 目前有效',
+              '检测结果：这个 ID 目前有效（没有上报）',
+              '检测显示这个 ID 现在还能正常取到音频，所以这次没有提交任何上报。可能它确实没坏，也可能是你那边网络 / 地区临时抽风。谢谢你愿意帮我们检查 —— 如果之后确实放不出声，欢迎再来点「无效处理」。');
+            icmLog('SKIP · 你选择了先不上报', 'muted');
+            return;
+          }
+          icmLog('USR · 你确认它对你是无效的，继续提交上报', 'warn');
+        }
+
+        /* ④ 上报到站长后台 */
+        icmStep(4);
+        icmPhase('同步后台');
+        icmLog('ACK · 正在把这条上报写入站长后台…');
+        icmSetCap(88);
+        const res = await sendInvalidReport([{ id: id, name: name, category: category }]);
+        if (!res || !res.ok) throw new Error('report failed');
+
+        icmLog('ACK · 后台已收下这条上报', 'ok');
+        icmSetCap(96);
+
+        /* 本地标记与页面刷新，跟原来的单条上报完全一致 */
+        invalidReported.add(id);
+        saveInvalidReported();
+        paintInvalidRow(id);
+        syncInfoErrorBtn(btn);
+
+        /* 最短展示时长：网络再快也等雷达转完这一圈，避免一闪而过 */
+        const remain = INVALID_CHECK_MIN_MS - (Date.now() - invalidCheckStartedAt);
+        if (remain > 0) await icmSleep(remain);
+
+        let tone = 'ok';
+        let titleText = '✅ 已确认无效并上报';
+        let resultTitle = '上报成功';
+        let resultText = 'ID ' + id + ' 已送入后台待处理队列，站长复核后会下架。感谢反馈！';
+        if (verdict === 'valid') {
+          tone = 'warn';
+          titleText = '✅ 上报完成 · 已记下你的判断';
+          resultTitle = '已上报，感谢你的反馈';
+          resultText = '检测显示 ID ' + id + ' 现在还能正常取到音频，但你已经确认它对你是无效的，这条上报已送达后台，站长会再核实。' +
+            '\n\n感谢你愿意上报！我们也知道，有时你未必能准确判断一个 ID 到底有没有坏 —— 网络抽风、地区限制或 Roblox 临时故障，都可能让一首好歌暂时放不出来。以后遇到「放不出声」时，先重新试听一次再判断；保持积极上报的同时多留意这一点，能帮我们减少误报，也能让真正无效的 ID 更快被处理。';
+        } else if (verdict === 'unknown') {
+          tone = 'warn';
+          titleText = '📡 上报完成 · 两次检测都没结论';
+          resultTitle = '已上报，等人工复核';
+          resultText = '第 1 次和第 2 次检测都没能确定这个 ID 是否无效（网络或限流都可能），你的上报已经送达后台，站长会人工核实。';
+        }
+
+        icmSettle(tone, titleText, resultTitle, resultText);
+        icmLog('DONE · 流程结束，这一行已刷新', tone === 'ok' ? 'ok' : 'warn');
+
+        /* 只有「明确无效」这一种才自动收窗；有效仍坚持 / 两次查不出 都要让访客把结果和说明看完，
+           不自动关，点「完成」再关。 */
+        if (verdict === 'invalid') invalidCheckAutoClose = setTimeout(closeInvalidCheck, 2600);
+      } catch (err) {
+        /* 失败必须如实说：不标记「已上报」，也不把进度条做到 100% 骗人 */
+        icmSettle('fail', '❌ 上报失败', '这次没有上报成功', '网络或后台暂时不可用，这条没有记成「已上报」，可以稍后再试。');
+        icmLog('ERR · 上报没有送达，请稍后重试', 'fail');
+      }
+    }
+
+    /* 点「完成」才关；加载中按钮是 disabled，ESC 也被 data-no-esc 拦住 */
+    (function bindInvalidCheckModal() {
+      const closeBtn = icmById('invalidCheckClose');
+      if (closeBtn) closeBtn.addEventListener('click', closeInvalidCheck);
+      const giveUpBtn = icmById('invalidCheckGiveUp');
+      if (giveUpBtn) giveUpBtn.addEventListener('click', () => icmDecisionDone(false));
+      const insistBtn = icmById('invalidCheckInsist');
+      if (insistBtn) insistBtn.addEventListener('click', () => icmDecisionDone(true));
+      document.addEventListener('zm:modalclose', e => {
+        if (!e.detail || e.detail.id !== 'invalidCheckModal') return;
+        clearTimeout(invalidCheckAutoClose);
+        invalidCheckAutoClose = 0;
+        icmStopPump();
+        if (invalidCheckDecisionResolve) icmDecisionDone(false);
+        /* 等动画走完再解锁，避免最后一帧又点进来 */
+        setTimeout(() => {
+          setInvalidButtonsLocked(false);
+          invalidBusy = false;
+          invalidCooldownUntil = Date.now() + INVALID_CHECK_COOLDOWN_MS;
+        }, 230);
+      });
+    })();
+
     /* 单条：没报过 → 自动上报；报过了 → 撤销 */
     async function toggleInvalidReport(btn) {
       const id = String(btn.dataset.id || '');
       if (!id) return;
+
+      /* 防连点：上一单还在检查 / 刚关窗的冷却期内，都不再开新流程 */
+      if (invalidBusy) {
+        showToast('⏳ 正在检查上一条，等它结束再点');
+        return;
+      }
+      if (Date.now() < invalidCooldownUntil) {
+        showToast('⏳ 刚检查完，稍等一下再点');
+        return;
+      }
 
       if (invalidReported.has(id)) {
         const ok = await withdrawInvalid([id]);
@@ -3012,27 +3870,21 @@ const AUX_TIMEOUT = 700;
         return;
       }
 
-      const res = await sendInvalidReport([{
-        id: id,
-        name: btn.dataset.name || '',
-        category: btn.dataset.category || ''
-      }]);
-      if (!res.ok) return;
-
-      invalidReported.add(id);
-      saveInvalidReported();
-      paintInvalidRow(id);
-      /* 「以无效为主」：报过无效之后，这首歌的「✏️ 信息出错」就该关掉了 */
-      syncInfoErrorBtn(btn);
-      showToast('🚫 已上报 ID ' + id + ' 无效，点「↩️ 撤销」可以撤回');
+      /* 没报过 → 走带扫描弹窗的检查 + 上报（原来这里是一步 sendInvalidReport） */
+      await runInvalidCheck(btn);
     }
 
 
     /* ============================================================
-       「📋 我上报的」上报表：数据两条来源，合并显示：
-         ① 服务端 GET /api/invalid/mine?reporter=xxx —— 权威：带状态（待处理 / 已忽略 / 已下架）和上报时间；后台已经处理过的也能看到处理结果。
-         ② 本地 localStorage（roblox_invalid_reported）—— 兜底：接口挂了 / 纯静态托管时至少能看到「我这台浏览器报过哪些」，另外还能捞出「本地有、服务端没有」的残留（比如表建好之前报的、或在别的设备上撤过的）。
-       恢复 = 调已有的 withdraw（服务端只删自己那条 pending），成功后本地标记一并清掉、宝库页那一行立刻变回「🚫 无效处理」。
+       「📋 我上报的」上报表：**只以服务端为准**。
+         GET /api/invalid/mine?reporter=xxx —— 带状态（待处理 / 已下架 / 已审核）和上报时间；
+         后台已经处理过的也能看到处理结果。
+       2026-11-29 站主要求：不再把本机 localStorage 的残留合并进来，
+       也不要「这台浏览器上报过 N 条」这种缓存摘要 —— 这张表只显示后台真实记录。
+       本地 localStorage（roblox_invalid_reported）只剩一个用途：记住这一行按钮该画成
+       「🚫 无效处理」还是「↩️ 撤销」。
+       恢复 = 调已有的 withdraw（服务端只删自己那条 pending），成功后本地标记一并清掉、
+       宝库页那一行立刻变回「🚫 无效处理」。
        ============================================================ */
     const INVALID_MINE_URL = '/api/invalid/mine';
 
@@ -3119,14 +3971,7 @@ const AUX_TIMEOUT = 700;
     let myRepLoading = false;
     let myRepType = 'invalid'; /* 当前看的是哪一类（invalid / info） */
 
-    /* 从已加载的主数据里按 ID 找歌名 / 分类（本地残留那几条没有服务端数据时用） */
-    function findSongById(id) {
-      if (!Array.isArray(songDatabase)) return null;
-      for (let i = 0; i < songDatabase.length; i++) {
-        if (String(songDatabase[i].id) === String(id)) return songDatabase[i];
-      }
-      return null;
-    }
+    /* 2026-11-29：上报表不再合并本机残留，findSongById 一并删除（没有调用方了）。 */
 
     /* 上报时间统一按**北京时间**显示（2026-10-05 站主：「时间都要准确，在 ID 上报那一块，
        上报时间完全不准确」）。换算逻辑收在 common.js 的 formatBeijingTime()，
@@ -3167,7 +4012,7 @@ const AUX_TIMEOUT = 700;
     }
 
     /* 合并服务端 + 本地，产出表格行 */
-    function mergeMyRepRows(serverItems, localOnlyHint) {
+    function mergeMyRepRows(serverItems) {
       const rows = [];
       const seen = Object.create(null);
 
@@ -3182,8 +4027,7 @@ const AUX_TIMEOUT = 700;
            统一按 removed 渲染，共用同一档绿色/成功样式；noted 才是「无效反馈」。 */
         const status = rawStatus === 'ignored' ? 'noted'
           : (rawStatus === 'fixed' ? 'removed' : (rawStatus || 'pending'));
-        /* ⚠️ 必须先记 seen：哪怕下面要跳过渲染，也得让「本地兜底」知道服务端有这条，
-           否则它会被当成「仅本地记录」再冒出来 —— 那就等于没消失。 */
+        /* 记 seen 去重：服务端同一条 ID 若出现两次，只画第一行。 */
         seen[id] = true;
         const meta = MY_REP_STATUS[status] || MY_REP_STATUS.pending;
         const type = item.type === 'info' ? 'info' : 'invalid';
@@ -3214,33 +4058,15 @@ const AUX_TIMEOUT = 700;
         });
       });
 
-      /* 本地有、服务端没有的：显示成「仅本地记录」，只清本地标记。
-         这一类只可能出现在「无效ID」标签里 —— 那个本地标记就是点「🚫 无效处理」记下的。 */
-      invalidReported.forEach(id => {
-        const sid = String(id);
-        if (seen[sid]) return;
-        seen[sid] = true;
-        const song = findSongById(sid);
-        rows.push({
-          id: sid,
-          name: song ? song.name : (localOnlyHint || '（后台没有这条记录）'),
-          status: 'local',
-          statusText: MY_REP_STATUS.local.text,
-          statusCls: MY_REP_STATUS.local.cls,
-          type: 'invalid',
-          typeText: MY_REP_TYPES.invalid.text,
-          note: '',
-          canRestore: true,
-          tip: MY_REP_STATUS.local.tip,
-          time: '—',
-          fromServer: false
-        });
-      });
+      /* 2026-11-29 站主要求：这里**不再合并本机 localStorage 的残留记录**。
+         以前会把「本地报过、后台没有」的 ID 补成「📌 仅本地记录」混在表里，
+         看上去像一份浏览器缓存；现在表格只认服务端返回的数据。
+         localStorage 仍然只负责「这一行按钮画成已上报 / 可撤销」，不再进这张表。
+         【回退办法】从 git 历史恢复本段 forEach 即可。 */
 
       /* 2026-10-05 站主要求「按时间排序，从最近到最后」：
-         服务端已经按 created_at 倒序返回，这里再显式排一遍 —— 这样即使接口换了口径、
-         或者本地补进来的「仅本地记录」混在中间，表格顺序也永远是「最近的在最上面」。
-         本地记录没有时间（time 为 '—'），排到最后。 */
+         服务端已经按 created_at 倒序返回，这里再显式排一遍 —— 这样即使接口换了口径，
+         表格顺序也永远是「最近的在最上面」。 */
       rows.sort((a, b) => {
         const ta = a.fromServer ? String(a.rawTime || '') : '';
         const tb = b.fromServer ? String(b.rawTime || '') : '';
@@ -3307,7 +4133,10 @@ const AUX_TIMEOUT = 700;
 
       if (list.length === 0) {
         const tip = (MY_REP_TYPES[myRepType] || MY_REP_TYPES.invalid).empty;
-        wrap.innerHTML = '<div class="myrep-empty">' + tip + '</div>';
+        /* 后台连不上时不再退化成「本地缓存列表」（站主不要），只如实说这次没取到。 */
+        wrap.innerHTML = '<div class="myrep-empty">' +
+          (offline ? '⚠️ 后台暂时连不上，这次取不到上报记录；稍后再打开就会恢复。' : tip) +
+          '</div>';
         return;
       }
 
@@ -3350,8 +4179,8 @@ const AUX_TIMEOUT = 700;
 
       html += '</div>';
       if (offline) {
-        html += '<div class="myrep-empty">⚠️ 后台暂时连不上，这里只显示<b>本机记录</b>；' +
-          '稍后再打开就能看到每条的实时状态。</div>';
+        html += '<div class="myrep-empty">⚠️ 后台暂时连不上，状态可能不是最新；' +
+          '稍后再打开就会同步。</div>';
       }
       wrap.innerHTML = html;
     }
@@ -3388,15 +4217,10 @@ const AUX_TIMEOUT = 700;
         }
       }
 
-      myRepRows = mergeMyRepRows(serverItems, '（后台没有这条记录）');
+      myRepRows = mergeMyRepRows(serverItems);
       paintMyRepTable(serverItems === null);
 
-      /* 服务端这条链是权威的：它说没有的，本地残留就别再假装「已上报」了 ——
-         但要留个痕迹（已在表里用「仅本地记录」标出），不静默丢。 */
-      if (serverItems) {
-        /* 什么都不做：本地标记照旧保留，只是表里标成「仅本地记录」，
-           等访客自己点「🧹 清除」再擦 —— 这样不会出现「我明明报过却查不到」。 */
-      }
+      /* 服务端这条链是权威的；本机标记只服务按钮状态，不在上报表里补行。 */
     }
 
     /* 单条撤回：pending / 本地残留都能走这里（服务端幂等，withdrew=0 也算成功） */
