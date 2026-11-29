@@ -4020,6 +4020,7 @@ const AUX_TIMEOUT = 700;
        宝库页那一行立刻变回「🚫 无效处理」。
        ============================================================ */
     const INVALID_MINE_URL = '/api/invalid/mine';
+    const INVALID_FORGET_URL = '/api/invalid/forget';
 
     /* 这一页渲染用的转义：正文走 common.js 的 escapeHtml，
        属性值（title / data-*）再补一道引号转义 —— 属性是最容易漏的地方。 */
@@ -4049,8 +4050,10 @@ const AUX_TIMEOUT = 700;
     /* 2026-10-24：二级状态筛选（all / pending / noted / removed） */
     let myRepStatusFilter = 'all';
 
-    /* 「删除反馈记录」= 只在本机隐藏，后台记录不动（站长还要靠它做统计）。
-       键名 myrep_hidden，存的是 ID 数组。想让它们重新出现：清掉这个键即可。 */
+    /* 2026-11-29 站主要求：点「🗑️ 删除记录」要连后台一起删，不再只在本机隐藏。
+       myrep_hidden 现在只当「旧版本留下的待清理名单」：下次打开上报表时用
+       /api/invalid/forget 把里头这些 ID 真正从 D1 删掉；删成功就清空。
+       键名保持不变，老访客的旧数据还能被认出来。 */
     const MYREP_HIDDEN_KEY = 'myrep_hidden';
     let myRepHidden = [];
     try {
@@ -4058,13 +4061,62 @@ const AUX_TIMEOUT = 700;
       myRepHidden = raw ? (JSON.parse(raw) || []) : [];
       if (!Array.isArray(myRepHidden)) myRepHidden = [];
     } catch (e) { myRepHidden = []; }
-    function hideMyRep(id) {
-      const sid = String(id);
-      if (myRepHidden.indexOf(sid) === -1) myRepHidden.push(sid);
-      try { localStorage.setItem(MYREP_HIDDEN_KEY, JSON.stringify(myRepHidden)); } catch (e) {}
+
+    /* 真正删后台：只删当前匿名身份自己的行。失败返回 false，调用方不要本地隐藏。 */
+    async function forgetRemote(ids) {
+      const list = [];
+      (Array.isArray(ids) ? ids : [ids]).forEach(id => {
+        const sid = String(id === undefined || id === null ? '' : id).trim();
+        if (sid && list.indexOf(sid) === -1) list.push(sid);
+      });
+      if (list.length === 0) return true;
+      try {
+        for (let i = 0; i < list.length; i += INVALID_CHUNK) {
+          const res = await zmPostJson(INVALID_FORGET_URL, {
+            items: list.slice(i, i + INVALID_CHUNK).map(id => ({ id })),
+            reporter: reporterId()
+          }, 'invalid-forget');
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json().catch(() => null);
+          if (!data || !data.ok) throw new Error((data && data.error) || 'bad response');
+        }
+        return true;
+      } catch (err) {
+        return false;
+      }
     }
+
+    /* 删除成功后同步：后台已经没了 → 行、旧隐藏名单、按钮标记一起清 */
+    function forgetLocal(ids) {
+      const done = Object.create(null);
+      (Array.isArray(ids) ? ids : [ids]).forEach(id => { done[String(id)] = true; });
+      myRepRows = myRepRows.filter(r => !done[r.id]);
+      myRepHidden = myRepHidden.filter(id => !done[String(id)]);
+      try { localStorage.setItem(MYREP_HIDDEN_KEY, JSON.stringify(myRepHidden)); } catch (e) {}
+      Object.keys(done).forEach(id => {
+        invalidReported.delete(id);
+        paintInvalidRow(id);
+        syncInfoErrorBtn(id);
+      });
+      saveInvalidReported();
+    }
+
     function isMyRepHidden(id) {
       return myRepHidden.indexOf(String(id)) !== -1;
+    }
+
+    /* 单条「🗑️ 删除记录」：先删后台，成功后再删本地并刷新；失败保持原样方便重试 */
+    async function deleteMyReport(id, btn) {
+      const sid = String(id);
+      const ok = await forgetRemote([sid]);
+      if (!ok) {
+        if (btn) btn.disabled = false;
+        showToast('⚠️ 删除失败，请稍后再试');
+        return;
+      }
+      forgetLocal([sid]);
+      paintMyRepTable(false);
+      showToast('🗑️ 已删除记录（后台也一起删掉了）');
     }
 
     const MY_REP_STATUS = {
@@ -4221,7 +4273,7 @@ const AUX_TIMEOUT = 700;
       if (!wrap) return;
 
       const counts = { invalid: 0, info: 0 };
-      myRepRows.forEach(r => { if (counts[r.type] !== undefined) counts[r.type]++; });
+      myRepRows.forEach(r => { if (!isMyRepHidden(r.id) && counts[r.type] !== undefined) counts[r.type]++; });
       if (countEl) countEl.textContent = String(myRepRows.length);
 
       /* 标签上的条数也顺手更新（切过来之前就知道哪类有几条） */
@@ -4298,9 +4350,8 @@ const AUX_TIMEOUT = 700;
           html += '<button type="button" class="myrep-btn" data-restore="' + escAttr(row.id) + '" data-index="' + index + '">' +
             (row.status === 'local' ? '🧹 清除' : '↩️ 撤回') + '</button>';
         } else {
-          /* 2026-10-24 站主要求：成功 / 拒绝的可以「删除反馈记录」。
-             只在本机隐藏（后台记录不动），所以按钮文案写「删除记录」。 */
-          html += '<button type="button" class="myrep-btn myrep-btn-del" data-del-rep="' + escAttr(row.id) + '" title="只从这台设备的列表里隐藏，后台记录保留">🗑️ 删除记录</button>';
+          /* 2026-11-29：删除记录 = 连后台一起删（只删自己那条）。 */
+          html += '<button type="button" class="myrep-btn myrep-btn-del" data-del-rep="' + escAttr(row.id) + '" title="从你的列表和后台记录里一起删掉">🗑️ 删除记录</button>';
         }
         html += '</div>';
         /* 第三行：说明（有才显示） */
@@ -4331,6 +4382,14 @@ const AUX_TIMEOUT = 700;
 
       if (myRepLoading) return;
       myRepLoading = true;
+
+      /* 旧版本「删除记录」只写本机，后台还留着；打开上报表时按旧名单真删一次。 */
+      if (myRepHidden.length) {
+        const legacy = myRepHidden.slice();
+        const ok = await forgetRemote(legacy);
+        /* 后台删成功后，把「已上报」按钮状态和旧隐藏名单一起清掉 */
+        if (ok) forgetLocal(legacy);
+      }
       const serverItems = await fetchMyReports();
       myRepLoading = false;
 
@@ -4582,9 +4641,9 @@ const AUX_TIMEOUT = 700;
           /* 2026-10-24：先看是不是「🗑️ 删除记录」（成功/拒绝那些行的操作） */
           const delBtn = e.target.closest ? e.target.closest('button[data-del-rep]') : null;
           if (delBtn && wrap.contains(delBtn)) {
-            hideMyRep(delBtn.dataset.delRep);
-            paintMyRepTable(false);
-            showToast('🗑️ 已从这台设备的列表里删除（后台记录还在）');
+            if (delBtn.disabled) return;
+            delBtn.disabled = true;
+            deleteMyReport(delBtn.dataset.delRep, delBtn);
             return;
           }
           const btn = e.target.closest ? e.target.closest('button[data-restore]') : null;
