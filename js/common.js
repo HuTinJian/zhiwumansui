@@ -1435,7 +1435,21 @@ function initSuggestTriggers() {
     onScroll();
   }
 
-  /* 页面离场过渡（仅同源内部链接） */
+  /* 页面离场过渡（仅同源内部链接）
+     ------------------------------------------------------------
+     只做淡出，**不接管跳转**：导航交给浏览器原生处理。
+     为什么不能拦：手机内置浏览器（百度 / 微信 / QQ / UC 等）里，
+     setTimeout 里的 location.href 已经脱离「用户手势」，部分内核会直接丢掉这次导航，
+     表现就是「点了没反应」——页面停在原地，淡出之后连内容都看不见。
+     淡出 0.9 秒后若本页还活着就自动淡回来，慢网 / 跳转被拦都不会长时间黑屏。
+     【回退办法】在点击处理开头加回 e.preventDefault()，并把 restorePage 计时器
+     换成 setTimeout(() => { location.href = url.href; }, 80)。 */
+  let leaveTimer = 0;
+  function restorePage() {
+    document.body.style.opacity = '';
+    document.body.style.transform = '';
+  }
+
   function initPageTransition() {
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce) return;
@@ -1455,31 +1469,17 @@ function initSuggestTriggers() {
       if (url.origin !== location.origin) return;
       if (url.pathname === location.pathname && url.search === location.search) return;
 
-      e.preventDefault();
-      /* 2026-11-06 性能：离场过渡从 0.22s / 等待 200ms 压到 0.14s / 等待 80ms。
-         实测这 200ms 是**每次站内点击都要先等**的固定开销（点击→开始导航 = 204ms），
-         在本来就要等网络的情况下纯属雪上加霜；80ms 仍然看得到淡出，但不会拖慢跳转。
-         【回退办法】把 0.14s 改回 0.22s、80 改回 200。 */
+      /* 只在同源、非锚点、非同页的链接上做淡出；跳转本身不拦，交给浏览器 */
       document.body.style.transition = 'opacity 0.14s ease, transform 0.14s ease';
       document.body.style.opacity = '0';
       document.body.style.transform = 'translateY(-6px)';
 
-      let navigated = false;
-      const go = () => {
-        if (navigated) return;
-        navigated = true;
-        location.href = url.href;
-      };
-      setTimeout(go, 80);
-
-      /* 安全兜底：若跳转因故未发生（例如目标不存在被拦截），恢复页面可见 */
-      setTimeout(() => {
-        if (navigated && document.visibilityState === 'visible') {
-          document.body.style.opacity = '';
-          document.body.style.transform = '';
-        }
-      }, 1400);
+      clearTimeout(leaveTimer);
+      leaveTimer = setTimeout(restorePage, 900);
     });
+
+    /* 从 bfcache（浏览器后退缓存）返回时可能还留着 opacity:0，清掉，否则整页是黑的 */
+    window.addEventListener('pageshow', restorePage);
   }
 
   /* ============================================================
