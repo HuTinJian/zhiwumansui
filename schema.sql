@@ -145,3 +145,15 @@ CREATE INDEX IF NOT EXISTS idx_invalid_status ON invalid_reports(status, music_i
 -- 已按站主要求【整块删除】，所以这里不再建表。
 -- 已有 D1 里那两张表请跑 migrations.sql 第 6 组（DROP TABLE）清掉。
 -- ============================================================
+-- ============================================================
+-- 网站设置（2026-12-12）
+-- 后台「⚙️ 网站设置」把首页标题、简介、花费、QQ 群、B 站等可改内容存成一行 JSON；
+-- 前台 js/site-settings.js 读取后填进页面，页面里的原值作为无脚本兜底。
+-- 可重复执行。
+-- 【回退办法】DROP TABLE IF EXISTS site_settings;
+-- ============================================================
+CREATE TABLE IF NOT EXISTS site_settings (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  data TEXT NOT NULL DEFAULT '{}',
+  updated_at TEXT DEFAULT (datetime('now', 'localtime'))
+);

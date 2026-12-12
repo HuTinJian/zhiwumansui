@@ -214,3 +214,13 @@ CREATE INDEX IF NOT EXISTS idx_feature_suggest_created ON feature_suggestions(cr
 -- 【回退办法】旧代码不读这一列，删不删都不影响上报；
 --   真要删：ALTER TABLE invalid_reports DROP COLUMN info_diff;
 ALTER TABLE invalid_reports ADD COLUMN info_diff TEXT;
+
+-- ---------- 第 10 组：网站设置（2026-12-12） ----------
+-- 后台「⚙️ 网站设置」的数据表；一行 JSON，按 key 存页面可改内容。
+-- 可重复执行。
+-- 【回退办法】DROP TABLE IF EXISTS site_settings;
+CREATE TABLE IF NOT EXISTS site_settings (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  data TEXT NOT NULL DEFAULT '{}',
+  updated_at TEXT DEFAULT (datetime('now', 'localtime'))
+);

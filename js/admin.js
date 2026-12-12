@@ -179,6 +179,11 @@ function scrollListIntoView(el) {
         window.loadStatsPanel();
       }
 
+      /* ⚙️ 网站设置：切过去时才读取 */
+      if (tab.dataset.panel === 'panel-settings' && typeof window.loadSiteSettings === 'function') {
+        window.loadSiteSettings();
+      }
+
       /* ❤️ 鸣谢名单面板：切过去时才去拉赞助者
          （ensureSponsors 只在第一次真正拉一次，之后靠「🔄 刷新」或增删后自动刷新） */
       if (tab.dataset.panel === 'panel-thanks' && typeof window.ensureSponsors === 'function') {
@@ -3560,3 +3565,102 @@ if (refreshSuggestionsBtn) {
 }
 
 window.loadSuggestions = loadSuggestions;
+
+/* ============================================================
+   ⚙️ 网站设置
+   字段与 functions/api/settings.js 的 DEFAULTS 对应；
+   保存后前台 js/site-settings.js 读取 /api/settings 生效。
+   ============================================================ */
+const SITE_SETTINGS_GROUPS = [
+  {
+    title: '首页',
+    items: [
+      { key: 'site.title', label: '站点主标题', type: 'text' },
+      { key: 'site.eyebrow', label: '首页眉标', type: 'text' },
+      { key: 'site.version', label: '首页版本徽标', type: 'text' },
+      { key: 'home.desc', label: '首页简介', type: 'textarea', hint: '支持 <br>、<b> 等简单 HTML' },
+      { key: 'home.about', label: '「关于我」说明', type: 'textarea', hint: '支持 <br>、<b> 等简单 HTML' },
+      { key: 'roblox.intro', label: 'Roblox ID 宝库卡片简介', type: 'textarea' }
+    ]
+  },
+  {
+    title: '花费与联系方式',
+    items: [
+      { key: 'site.costAmount', label: '累计花费', type: 'text', hint: '例如 ¥342.09' },
+      { key: 'site.costDate', label: '花费核对日期', type: 'text', hint: '例如 2026-12-12' },
+      { key: 'contact.qqGroup', label: 'QQ 群号', type: 'text' },
+      { key: 'contact.biliUrl', label: 'B 站主页链接', type: 'text' },
+      { key: 'contact.email', label: '联系邮箱', type: 'text' },
+      { key: 'contact.qqPersonal', label: '站长 QQ', type: 'text' }
+    ]
+  }
+];
+
+let siteSettingsCache = {};
+
+function renderSiteSettingsForm(data) {
+  const box = document.getElementById('siteSettingsForm');
+  if (!box) return;
+  const html = SITE_SETTINGS_GROUPS.map(group => {
+    const fields = group.items.map(item => {
+      const value = data[item.key] === undefined ? '' : String(data[item.key]);
+      const hint = item.hint ? '<span class="settings-key">' + escapeHtml(item.hint) + '</span>' : '';
+      const control = item.type === 'textarea'
+        ? `<textarea id="set_${item.key}" data-setting-key="${escapeHtml(item.key)}" rows="3">${escapeHtml(value)}</textarea>`
+        : `<input type="text" id="set_${item.key}" data-setting-key="${escapeHtml(item.key)}" value="${escapeHtml(value)}">`;
+      return `<div class="form-group"><label for="set_${item.key}">${escapeHtml(item.label)}</label>${control}${hint}</div>`;
+    }).join('');
+    return `<div class="settings-group"><h3>${escapeHtml(group.title)}</h3>${fields}</div>`;
+  }).join('');
+  box.innerHTML = html;
+}
+
+async function loadSiteSettings() {
+  const box = document.getElementById('siteSettingsForm');
+  if (!box) return;
+  try {
+    const res = await fetch('/api/settings', { cache: 'no-store', credentials: 'include' });
+    const data = await res.json().catch(() => null);
+    if (!data || !data.ok) throw new Error((data && data.error) || '读取失败');
+    siteSettingsCache = data.data || {};
+    renderSiteSettingsForm(siteSettingsCache);
+  } catch (err) {
+    box.innerHTML = '<div class="empty-state">读取设置失败：' + escapeHtml(err.message || '网络异常') + '</div>';
+  }
+}
+
+async function saveSiteSettings() {
+  const box = document.getElementById('siteSettingsForm');
+  if (!box) return;
+  const settings = {};
+  box.querySelectorAll('[data-setting-key]').forEach(el => {
+    settings[el.dataset.settingKey] = el.value;
+  });
+  const btn = document.getElementById('saveSiteSettingsBtn');
+  const old = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = '保存中…'; }
+  try {
+    const res = await fetch('/api/settings', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ settings })
+    });
+    const data = await res.json().catch(() => null);
+    if (!data || !data.ok) throw new Error((data && data.error) || '保存失败');
+    siteSettingsCache = data.data || settings;
+    renderSiteSettingsForm(siteSettingsCache);
+    showToast('✅ 网站设置已保存，刷新前台即可看到');
+  } catch (err) {
+    showToast('保存失败：' + (err.message || '网络异常'));
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = old; }
+  }
+}
+
+window.loadSiteSettings = loadSiteSettings;
+
+const saveSiteSettingsBtn = document.getElementById('saveSiteSettingsBtn');
+if (saveSiteSettingsBtn) saveSiteSettingsBtn.addEventListener('click', saveSiteSettings);
+const reloadSiteSettingsBtn = document.getElementById('reloadSiteSettingsBtn');
+if (reloadSiteSettingsBtn) reloadSiteSettingsBtn.addEventListener('click', loadSiteSettings);

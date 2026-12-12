@@ -707,6 +707,10 @@
       gap: 6px 12px;
       margin-bottom: 10px;
     }
+    /* 单 ID：信息按钮紧跟在歌名后面，不再被推到整行最右；分类仍靠右。 */
+    .song-group.single .group-header { justify-content: flex-start; }
+    .song-group.single .group-name { flex: 0 1 auto; }
+    .song-group.single .group-category { margin-left: auto; }
     /* 歌名后面的「玩家说：xxx」小字（玩家投稿时自己填的歌曲类型），刻意做小做淡，不抢主歌名。【回退办法】删掉这条规则。 */
     /* 这枚小字代表「玩家自己说的话」，用青瓷与朱砂/墨区分开，一眼能看出「这是投稿者补充的、不是官方分类」。【回退办法】颜色改回 var(--text) / var(--bg-soft) / var(--border)；想恢复旧的弱化观感就把第一项换回 var(--text-muted)。 */
     .genre-tip {
@@ -2265,6 +2269,7 @@
   <!-- 2026-11-21：手机尺寸收集结束，「你的手机屏幕尺寸」弹窗已删除。 -->
 
   <script src="js/common.js"></script>
+  <script src="js/site-settings.js"></script>
   <script src="js/turnstile.js"></script>
   <script>
     /* ========== 全局状态 ========== */
@@ -3095,7 +3100,7 @@ const AUX_TIMEOUT = 700;
               <div class="id-actions">
                 <button type="button" class="btn-copy" data-id="${sid}" aria-label="复制 ID ${sid}">📋 复制</button>
                 <button type="button" class="btn-play" data-id="${sid}" aria-label="试听 ${sid}">🔗 试听</button>
-                <button type="button" class="btn-info-single" data-id="${sid}" title="只改这个 ID 的歌名 / 分类" aria-label="修改 ID ${sid} 的信息">✏️ 信息</button>
+                ${group.ids.length > 1 ? `<button type="button" class="btn-info-single" data-id="${sid}" title="只改这个 ID 的歌名 / 分类" aria-label="修改 ID ${sid} 的信息">✏️ 信息</button>` : ''}
                 <button type="button" class="btn-invalid${reported ? ' reported' : ''}" data-id="${sid}" data-name="${safeName}" data-category="${catStrEsc}" title="${reported ? '撤销无效上报' : '上报无效'}" aria-label="${reported ? '撤销 ID ' + sid + ' 的无效上报' : '上报 ID ' + sid + ' 无效'}" aria-pressed="${reported}">${reported ? '↩️ 撤销' : '🚫 无效处理'}</button>
               </div>
             </div>
@@ -3103,14 +3108,14 @@ const AUX_TIMEOUT = 700;
       });
 
       const el = document.createElement('div');
-      el.className = 'song-group';
+      el.className = 'song-group' + (group.ids.length === 1 ? ' single' : '');
       el.dataset.name = group.name;
       el.dataset.category = catStr;
       el.innerHTML = `
           <div class="group-header">
             <div class="group-name">${nameHtml}</div>
             <div class="group-actions">
-              ${group.ids.length > 1 ? '<button type="button" class="btn-info-error" title="信息">✏️ 信息</button>' : ''}
+              <button type="button" class="btn-info-error" title="信息">✏️ 信息</button>
             </div>
             <span class="group-category">${escapeHtml(displayCategoryLabel(catStr))}</span>
           </div>
