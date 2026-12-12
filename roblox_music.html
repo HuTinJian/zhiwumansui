@@ -707,10 +707,6 @@
       gap: 6px 12px;
       margin-bottom: 10px;
     }
-    /* 单 ID：信息按钮紧跟在歌名后面，不再被推到整行最右；分类仍靠右。 */
-    .song-group.single .group-header { justify-content: flex-start; }
-    .song-group.single .group-name { flex: 0 1 auto; }
-    .song-group.single .group-category { margin-left: auto; }
     /* 歌名后面的「玩家说：xxx」小字（玩家投稿时自己填的歌曲类型），刻意做小做淡，不抢主歌名。【回退办法】删掉这条规则。 */
     /* 这枚小字代表「玩家自己说的话」，用青瓷与朱砂/墨区分开，一眼能看出「这是投稿者补充的、不是官方分类」。【回退办法】颜色改回 var(--text) / var(--bg-soft) / var(--border)；想恢复旧的弱化观感就把第一项换回 var(--text-muted)。 */
     .genre-tip {
@@ -3108,13 +3104,15 @@ const AUX_TIMEOUT = 700;
       });
 
       const el = document.createElement('div');
-      el.className = 'song-group' + (group.ids.length === 1 ? ' single' : '');
+      el.className = 'song-group';
       el.dataset.name = group.name;
       el.dataset.category = catStr;
       el.innerHTML = `
           <div class="group-header">
-            <div class="group-name">${nameHtml}${group.ids.length === 1 ? '<div class="group-actions"><button type="button" class="btn-info-error" title="信息">✏️ 信息</button></div>' : ''}</div>
-            ${group.ids.length > 1 ? '<div class="group-actions"><button type="button" class="btn-info-error" title="信息">✏️ 信息</button></div>' : ''}
+            <div class="group-name">${nameHtml}</div>
+            <div class="group-actions">
+              <button type="button" class="btn-info-error" title="信息">✏️ 信息</button>
+            </div>
             <span class="group-category">${escapeHtml(displayCategoryLabel(catStr))}</span>
           </div>
           ${rowsHtml}
