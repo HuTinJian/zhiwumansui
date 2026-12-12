@@ -3110,7 +3110,7 @@ const AUX_TIMEOUT = 700;
           <div class="group-header">
             <div class="group-name">${nameHtml}</div>
             <div class="group-actions">
-              <button type="button" class="btn-info-error" title="信息">✏️ 信息</button>
+              ${group.ids.length > 1 ? '<button type="button" class="btn-info-error" title="信息">✏️ 信息</button>' : ''}
             </div>
             <span class="group-category">${escapeHtml(displayCategoryLabel(catStr))}</span>
           </div>
