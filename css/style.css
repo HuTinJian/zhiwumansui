@@ -3125,3 +3125,86 @@ html[data-fx="off"]::view-transition-new(root) { animation: none; }
   .chapter-back { letter-spacing: 0.06em; }
 }
 
+/* ============================================================
+   美术增强层（2026-12）
+   ------------------------------------------------------------
+   只加「线、光、层次」三类装饰，不新增 HTML、不改布局；
+   颜色全部走主题令牌，浅色 / 深色自动跟随。
+   回退：删掉本段即可回到上一版。
+   ============================================================ */
+
+/* ① 区块标题：标题末一枚小菱，收束视线（不用左侧竖条，避免和「第一章」的分隔线重复） */
+.section-head h1::after,
+.section-head h2::after {
+  content: '◆';
+  margin-left: 10px;
+  font-size: 0.46em;
+  color: var(--gold-ink);
+  vertical-align: 0.32em;
+  opacity: 0.8;
+}
+
+/* ② 页脚上缘：一段渐隐金线，像书页的压印 */
+.footer::before {
+  content: '';
+  display: block;
+  width: min(680px, 84%);
+  height: 1px;
+  margin: 0 auto 24px;
+  background: linear-gradient(90deg, transparent, rgba(var(--gold-rgb), 0.55), transparent);
+}
+
+/* ③ 弹窗顶缘：一条极细金线，弹窗像一页摊开的册页 */
+.modal-content { position: relative; }
+.modal-content::before {
+  content: '';
+  position: absolute;
+  left: 26px;
+  right: 26px;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(var(--gold-rgb), 0.55), transparent);
+  pointer-events: none;
+}
+
+/* ④ 主行动按钮：上缘内高光 + 更实的投影，按下时不至于「飘」 */
+.btn-primary,
+.btn-info-confirm,
+.btn-submit-song,
+.btn-mine,
+.btn-invalid-remove {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.20),
+    0 6px 16px rgba(var(--accent-rgb), 0.24);
+}
+.btn-gold {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 6px 16px rgba(var(--gold-rgb), 0.22);
+}
+
+/* ⑤ 宝库分组卡：hover 时左侧亮起一线金，像抽出一本书 */
+.song-group {
+  position: relative;
+}
+.song-group:hover {
+  box-shadow: var(--shadow), inset 3px 0 0 rgba(var(--gold-rgb), 0.55);
+}
+
+/* ⑥ 表单：hover 时边界先暖起来，聚焦再交给金色焦点环 */
+input[type="text"]:hover:not(:focus),
+input[type="search"]:hover:not(:focus),
+textarea:hover:not(:focus) {
+  border-color: var(--border-strong);
+}
+
+/* ⑦ 深色下把「金色装饰」统一提亮一档，避免暗底上看不见 */
+[data-theme="dark"] .section-head h1::after,
+[data-theme="dark"] .section-head h2::after {
+  color: var(--gold-light);
+  opacity: 0.9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .song-group:hover { transform: none; }
+}

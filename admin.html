@@ -354,7 +354,7 @@
     .empty-state { text-align: center; padding: 40px 20px; color: var(--text); font-size: 0.95rem; line-height: 1.9; }
 
     .sponsor-group-title {
-      font-weight: 700; color: var(--gold); margin: 16px 0 8px; font-size: 0.95rem;
+      font-weight: 700; color: var(--gold-ink); margin: 16px 0 8px; font-size: 0.95rem;
     }
 
     /* ========== 工具 iframe ========== */
@@ -484,6 +484,109 @@
     #infoEditModal .import-status.ok { color: var(--success-dark); font-weight: 600; }
     #infoEditModal .import-status.err { color: var(--danger); font-weight: 600; }
 
+    /* ✏️ 信息出错的前后对比块：同一套样式在列表与「修改信息」弹窗里共用。
+       颜色全部走主题变量，浅色 / 深色两套自动跟随；金色只做左边线与标签，不铺大面积底。 */
+    .info-diff {
+      margin: 9px 0 11px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--gold);
+      border-radius: var(--radius-sm);
+      background: var(--gold-bg);
+    }
+    .info-diff .diff-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+    .info-diff .diff-verdict {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .info-diff .diff-tag {
+      display: inline-block;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: var(--gold-strong);
+      color: var(--text-on-accent);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .info-diff .diff-tag.none {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px dashed var(--border-strong);
+      font-weight: 600;
+    }
+    .info-diff .diff-count {
+      margin-left: auto;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: rgba(var(--gold-rgb), 0.16);
+      color: var(--gold-ink);
+      font-size: 0.7rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .info-diff .diff-derived {
+      padding: 1px 7px;
+      border-radius: 999px;
+      border: 1px dashed var(--border-strong);
+      color: var(--text-muted);
+      font-size: 0.68rem;
+      white-space: nowrap;
+    }
+    .info-diff .diff-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      padding: 3px 0;
+      font-size: 0.8rem;
+    }
+    .info-diff .diff-key {
+      flex: 0 0 30px;
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.72rem;
+    }
+    .info-diff .diff-from {
+      min-width: 0;
+      max-width: 42%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--text-muted);
+      text-decoration: line-through;
+      text-decoration-thickness: 1px;
+    }
+    .info-diff .diff-arrow { color: var(--gold-ink); font-weight: 800; }
+    .info-diff .diff-to {
+      min-width: 0;
+      max-width: 52%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding: 1px 7px;
+      border-radius: 7px;
+      background: rgba(var(--gold-rgb), 0.18);
+      color: var(--text);
+      font-weight: 700;
+    }
+    .info-edit-diff { margin: 0 0 14px; }
+    @media (max-width: 520px) {
+      .info-diff .diff-from, .info-diff .diff-to { max-width: 100%; }
+      .info-diff .diff-row { flex-wrap: wrap; gap: 4px 8px; }
+    }
+
     /* 两个「单个录入」弹窗（鸣谢 / 赞助者）保持同一宽度 */
     #addThanksModal .modal-content { max-width: 520px; }
     #addSponsorModal .modal-content { max-width: 520px; }
@@ -575,10 +678,6 @@
     }
     .manual-note-line input[type="checkbox"]:focus-visible {
       outline: 2px solid var(--primary); outline-offset: 2px;
-    }
-    .manual-note-hint {
-      font-size: 0.78rem; color: var(--text);
-      margin: 6px 0 0 2px; line-height: 1.6;
     }
 
     /* 分页：100 组 / 页（与宝库页同一套）：40px 圆角按钮、当前页高亮、窄屏收起「首页 / 末页」。 */
@@ -872,9 +971,6 @@
                 <button class="btn btn-danger" id="clearSongsBtn">🧹 清空</button>
               </span>
             </h2>
-            <p class="panel-desc">
-              加到这里就存进 D1，宝库页自动加载；攒多了用合并工具并进主数据。
-            </p>
             <!-- 歌曲管理搜索：匹配 ID / 歌名 / 分类；只影响本页显示，不改 D1 数据。 -->
             <div class="panel-search-row">
               <input type="text" class="panel-search" id="songSearch"
@@ -898,9 +994,6 @@
                 <button class="btn btn-secondary" id="refreshSubmissionsBtn">🔄 刷新</button>
               </span>
             </h2>
-            <p class="panel-desc">
-              玩家在宝库页「➕ 添加歌曲ID」投上来的，通过之后才会进「🎶 歌曲列表」。
-            </p>
             <div id="submissionList">
               <div class="loading">加载中...</div>
             </div>
@@ -937,10 +1030,6 @@
                 <button class="btn btn-secondary" id="exportInvalidBtn">📤 导出</button>
               </span>
             </h2>
-            <p class="panel-desc">
-              访客提交后会自动审核：<b>明确无效</b>的直接下架、<b>明确能播</b>的自动驳回；<br>
-              <b>查不出的才留在这里</b>，周末人工看。「📤 导出」= 已下架名单；没人报的用「➕ 手动下架 ID」。
-            </p>
 
             <div class="subtabs subtabs-lv3" data-tabs-group="invalid" id="invalidSegTabs">
               <button class="subtab active" data-subpanel="invalid-pending" data-seg="pending">🚫 待处理上报</button>
@@ -1016,11 +1105,6 @@
                 <button class="btn btn-secondary" id="refreshInfoBtn">🔄 刷新</button>
               </span>
             </h2>
-            <p class="panel-desc">
-              玩家改好的歌名 / 分类和说明都在这儿：点「✏️ 修改信息」直接改好保存（这是主操作）；
-              信息本来就是对的、是玩家报错了，就点「❌ 无效反馈」。
-              ⚠️ 这一栏**不提供「确认无效并下架」**——「ID 放不出声」请去「🚫 待处理上报」那一栏。
-            </p>
             <div class="panel-search-row">
               <input type="text" class="panel-search" id="invalidInfoSearch"
                      placeholder="🔍 搜索 ID / 歌名 / 分类 / 说明..." autocomplete="off" spellcheck="false">
@@ -1071,9 +1155,6 @@
               <button class="btn btn-gold" id="openAddSponsorBtn">➕ 添加赞助者</button>
             </span>
           </h2>
-          <p class="panel-desc">
-            在这里加 / 改 / 删，直接生效；删除就是真删。
-          </p>
           <div id="sponsorList">
             <div class="loading">加载中...</div>
           </div>
@@ -1102,9 +1183,6 @@
               <button class="btn btn-gold" id="openAddThanksBtn">➕ 添加鸣谢</button>
             </span>
           </h2>
-          <p class="panel-desc">
-            存 D1，鸣谢页「🎮 Roblox ID 宝库」那一栏读的就是它。
-          </p>
           <div id="thanksList">
             <div class="loading">加载中...</div>
           </div>
@@ -1131,9 +1209,6 @@
               <button class="btn btn-gold" id="openAddPlayerBtn">➕ 添加玩家感谢</button>
             </span>
           </h2>
-          <p class="panel-desc">
-            存 D1，鸣谢页「🙏 玩家感谢」那一栏读的就是它。类别从下拉里选（要加新的跟 AI 说）。
-          </p>
           <div id="playersList">
             <div class="loading">加载中...</div>
           </div>
@@ -1168,10 +1243,6 @@
               <button class="btn btn-secondary" id="refreshSponsorRegsBtn">🔄 刷新</button>
             </span>
           </h2>
-          <p class="panel-desc">
-            存 D1 的 sponsor_regs 表。核对过爱发电的订单号再点「✅ 确认入账」——确认后会自动写进鸣谢名单；
-            「🚫 标记无效」只改状态、不上墙。
-          </p>
           <div id="sponsorRegList">
             <div class="loading">加载中...</div>
           </div>
@@ -1206,9 +1277,6 @@
             <button class="btn btn-secondary" id="refreshSuggestionsBtn">🔄 刷新</button>
           </span>
         </h2>
-        <p class="panel-desc">
-          玩家在首页「💡 功能建议」提交的内容；「标记已读」只改状态，不动正文。
-        </p>
         <div id="suggestionList">
           <div class="loading">加载中...</div>
         </div>
@@ -1225,9 +1293,6 @@
             <button class="btn btn-secondary" id="refreshStatsBtn">🔄 刷新</button>
           </span>
         </h2>
-        <p class="panel-desc">
-          这些数字全部来自 D1 数据库，是访客真实操作累积出来的。
-        </p>
 
         <div class="stat-grid">
           <div class="stat-card">
@@ -1310,7 +1375,7 @@
     <div class="modal-content">
       <h2>➕ 手动下架 ID</h2>
       <p class="panel-desc">
-        每行一个 ID（也认「ID 空格 歌名」），一次最多 500 个。下架后宝库页不再显示，可在「✅ 已下架」里恢复。
+        每行一个 ID（也认「ID 空格 歌名」），一次最多 500 个。
       </p>
       <textarea id="manualRemoveText" placeholder="每行一个，例如：
 1876950732
@@ -1324,22 +1389,19 @@
     </div>
   </div>
 
-  <!-- ✏️ 修改信息弹窗：从「✏️ 信息出错管理」的「✏️ 修改信息」打开，预填玩家改好的值；点「✅ 保存并生效」→ POST /api/songs/add（upsert 歌名 / 分类）→ 再删掉这条上报（js/admin.js 的 handleInfoEdit）。
+  <!-- ✏️ 修改信息弹窗：从「✏️ 信息出错管理」的「✏️ 修改信息」打开，预填玩家改好的值；点「✅ 保存并生效」→ POST /api/songs/add（upsert 歌名 / 分类，整组 ID 一起写）→ 再标记这条上报已处理（js/admin.js 的 handleInfoEdit）。
   回退：连同 js/admin.js 的 openInfoEditModal / handleInfoEdit 一起删掉即可。 -->
   <div class="modal" id="infoEditModal">
     <div class="modal-content">
       <h2>✏️ 修改信息</h2>
-      <p class="panel-desc">
-        玩家报上来的「正确信息」已经填好了，你可以再改；点「✅ 保存并生效」就会写进 D1 的歌曲列表
-        （宝库页刷新即生效），并自动把这条上报标记为处理完。
-      </p>
       <div class="form-group">
         <label>歌曲 ID</label>
         <div class="info-edit-id" id="infoEditId">—</div>
       </div>
+      <div class="info-diff info-edit-diff" id="infoEditDiff" hidden></div>
       <div class="form-group">
         <label for="infoEditName">歌名</label>
-        <input type="text" id="infoEditName" maxlength="100" placeholder="例如：晴天" autocomplete="off">
+        <input type="text" id="infoEditName" maxlength="100" placeholder="歌名" autocomplete="off">
       </div>
       <div class="form-group">
         <label for="infoEditCategory">分类</label>
@@ -1396,9 +1458,6 @@
           <input type="checkbox" id="addThanksManualNote">
           <span>✍️ 描述由我手写（不自动代写）</span>
         </label>
-        <p class="manual-note-hint">
-          不勾的话，描述留空会按类别自动代写一句；勾上就完全按你写的存（一个字都不加工）。
-        </p>
       </div>
       <div class="modal-actions">
         <button class="btn btn-secondary" id="cancelAddThanks">取消</button>

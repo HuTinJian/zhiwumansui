@@ -42,6 +42,129 @@
       } catch (e) {}
     })();
   </script>
+
+  <style>
+    /* ============================================================
+           本页局部样式（2026-12-12 精修）
+           ------------------------------------------------------------
+           只做版面质感：页头「谢」字小印、切换器、名单分隔与悬停、
+           空态、页脚收束、窄屏。
+           颜色一律引用 css/style.css 的令牌，深浅两套主题自动跟随；
+           白内高光在深色下单独压淡，不写只适合浅色的色值。
+           ============================================================ */
+
+    /* ---------- 页头：标题上方一枚「谢」字小印 ---------- */
+    #main .section-head.center { margin: 34px 0 20px; }
+    #main .section-head.center h1 {
+      position: relative;
+      padding-top: 36px;
+      font-family: var(--serif, "Songti SC", "Noto Serif SC", "SimSun", serif);
+      font-size: 1.38rem;
+      letter-spacing: 0.05em;
+    }
+    /* 印章式小标签：用伪元素写，不加 DOM；朱砂底 + 奶白字（两套主题都够对比） */
+    #main .section-head.center h1::before {
+      content: "谢";
+      position: absolute;
+      top: 0; left: 50%;
+      transform: translateX(-50%) rotate(-3deg);
+      display: grid;
+      place-items: center;
+      width: 27px; height: 27px;
+      border-radius: 4px;
+      background: var(--seal, var(--accent));
+      color: var(--seal-ink, var(--text-on-accent));
+      font-family: var(--serif, "Songti SC", "Noto Serif SC", "SimSun", serif);
+      font-size: 0.84rem;
+      letter-spacing: 0;
+      box-shadow: 0 2px 7px rgba(var(--accent-rgb), 0.28);
+    }
+    #main .section-head.center .hint { letter-spacing: 0.02em; }
+
+    /* ---------- 切换器：加一层细边与内阴影，像嵌进纸面的签条 ---------- */
+    #main .seg-tabs {
+      padding: 6px;
+      border: 1px solid var(--border);
+      background: rgba(var(--ink-rgb), 0.05);
+      box-shadow: inset 0 1px 2px rgba(var(--ink-rgb), 0.07);
+    }
+    [data-theme="dark"] #main .seg-tabs {
+      background: rgba(var(--ink-rgb), 0.05);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+    }
+    #main .seg-tab { padding: 8px 18px; letter-spacing: 0.01em; }
+    /* 选中项：朱砂渐变 + 一点内高光，比纯色底更有"压印"的质感 */
+    #main .seg-tab.active {
+      background: linear-gradient(135deg, var(--primary-btn-a), var(--primary-btn-b));
+      box-shadow: 0 3px 12px rgba(var(--accent-rgb), 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+    #main .seg-tab:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+    /* ---------- 名单：组与组之间补一条细虚线（原设计说"间距 + 细分隔线"，只有间距） ---------- */
+    #main .thanks-groups .thanks-group + .thanks-group {
+      border-top: 1px dashed var(--border);
+      padding-top: 24px;
+    }
+    /* 类别名前面一枚朱砂小菱形，像目录的标点 */
+    #main .thanks-group .cat-title {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      letter-spacing: 0.02em;
+    }
+    #main .thanks-group .cat-title::before {
+      content: '';
+      flex: 0 0 auto;
+      width: 5px; height: 5px;
+      border-radius: 1px;
+      background: var(--accent);
+      transform: rotate(45deg);
+    }
+    /* 多列之间一条很淡的栏线，名单更像折页；用墨色令牌，深色下自动变亮 */
+    #main .thanks-people { column-rule: 1px solid rgba(var(--ink-rgb), 0.10); }
+
+    /* 人名一行：悬停时淡金底（整行可读，不抢眼） */
+    #main .thanks-person {
+      padding-left: 6px;
+      padding-right: 6px;
+      border-radius: 8px;
+      transition: background var(--dur-fast) var(--ease-soft);
+    }
+    #main .thanks-person:hover { background: rgba(var(--gold-rgb), 0.10); }
+    #main .thanks-person .p-name { letter-spacing: 0.01em; }
+
+    /* 空态 / 加载态：虚线框住的一小块纸，别让它看起来像漏加载 */
+    #main .thanks-empty {
+      border: 1px dashed var(--border-strong);
+      border-radius: 14px;
+      background: var(--bg-soft);
+    }
+
+    /* ---------- 底部按钮 / 页脚收束 ---------- */
+    #main .thanks-foot-actions { margin-top: 8px; }
+    #main .thanks-foot-actions .btn { letter-spacing: 0.02em; }
+    .footer { position: relative; }
+    .footer::before {
+      content: '';
+      position: absolute;
+      top: -1px; left: 50%;
+      transform: translateX(-50%);
+      width: min(260px, 64%);
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(var(--gold-rgb), 0.55), transparent);
+      pointer-events: none;
+    }
+
+    /* ---------- 窄屏 ---------- */
+    @media (max-width: 560px) {
+      #main .section-head.center { margin: 26px 0 16px; }
+      #main .section-head.center h1 { padding-top: 32px; font-size: 1.22rem; }
+      #main .seg-tabs { width: 100%; border-radius: 20px; }
+      #main .seg-tab { flex: 1 1 auto; padding: 8px 10px; font-size: 0.8rem; }
+      #main .thanks-groups .thanks-group + .thanks-group { padding-top: 20px; }
+    }
+  </style>
 </head>
 <body>
 

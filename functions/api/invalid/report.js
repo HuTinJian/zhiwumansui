@@ -26,8 +26,65 @@ const MAX_ITEMS = 20;
 /* 上报类型：invalid = 🚫 无效ID（默认）；info = ✏️ 信息出错（歌名/分类不对） */
 const REPORT_TYPES = ['invalid', 'info'];
 
+/* 一组最多记多少个 ID。宝库里同名多 ID 一般 2~10 个，60 足够兜住异常数据，
+   又不会把 info_diff 那一列写爆。 */
+const GROUP_IDS_LIMIT = 60;
+
 /* 同一浏览器身份（拿不到身份时退化为单 IP）10 分钟最多 60 次上报，防刷 */
 const limiter = createRateLimiter(60, 10 * 60 * 1000);
+
+/* 去掉尖括号 + 截断：这些字段最终会在后台 innerHTML 里显示，
+   出口虽然也有 escapeHtml，但源头清一次成本最低（和下面 name/category 同一口径）。 */
+function cleanField(value, max) {
+  return String(value === undefined || value === null ? '' : value)
+    .replace(/[<>]/g, '')
+    .trim()
+    .slice(0, max);
+}
+
+/* ============================================================
+   ✏️ 信息出错：把「到底改了什么」原样记下来
+   ------------------------------------------------------------
+   为什么需要它：玩家报的是**一整组同名 ID**（一改就是这一组），
+   后台以前只能看到玩家提交的新歌名 / 新分类，猜不出他改的是哪一项，
+   更看不到改之前是什么。这里把「原值 → 新值」存进 info_diff，
+   后台就能准确显示「改歌名 / 改分类」并做前后对比。
+
+   结构（只放真正变了的字段，没改的不写）：
+     { name: { from, to }, category: { from, to }, ids: ['...'] }
+   ids = 这一组涉及的 ID（玩家改的是整组，不是单条）。
+   老库还没跑迁移时这一列不存在，上报照旧成功，只是没有对比信息。
+   ============================================================ */
+function buildInfoDiff(item, fallbackId) {
+  const origName = cleanField(item.origName, 100);
+  const origCat = cleanField(item.origCategory, 30);
+  const newName = cleanField(item.name, 100);
+  const newCat = cleanField(item.category, 30);
+
+  const diff = {};
+  if (origName && newName && origName !== newName) {
+    diff.name = { from: origName, to: newName };
+  }
+  if (origCat && newCat && origCat !== newCat) {
+    diff.category = { from: origCat, to: newCat };
+  }
+
+  /* 整组 ID：前端把这一组的所有 ID 带上来；服务端自己再校验一遍形态，
+     永远把主 ID 放在第一位（后台按 music_id 聚合，主 ID 不能丢）。 */
+  const ids = [];
+  const rawIds = Array.isArray(item.groupIds) ? item.groupIds : [];
+  for (const value of rawIds) {
+    const id = String(value === undefined || value === null ? '' : value).trim();
+    if (ID_PATTERN.test(id) && !ids.includes(id)) ids.push(id);
+    if (ids.length >= GROUP_IDS_LIMIT) break;
+  }
+  if (fallbackId && !ids.includes(fallbackId) && ids.length < GROUP_IDS_LIMIT) {
+    ids.unshift(fallbackId);
+  }
+  diff.ids = ids;
+
+  return diff;
+}
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -68,6 +125,26 @@ export async function onRequestPost(context) {
     const raw = Array.isArray(body.items) ? body.items : [body];
     if (raw.length > MAX_ITEMS) {
       return json({ ok: false, error: 'too many items' }, 400);
+    }
+
+    /* 先探一次列是否存在（SELECT 不写数据，空表也能判断）：
+       · type / note 是 migrations.sql 第 3 组加的；
+       · info_diff 是第 9 组加的（2026-12 信息出错前后对比）。
+       代码先上线、SQL 还没跑时，玩家上报必须照常成功，不能报「失败」。 */
+    let hasTypeNote = true;
+    try {
+      await env.DB.prepare('SELECT type, note FROM invalid_reports LIMIT 1').all();
+    } catch (err) {
+      hasTypeNote = false;
+    }
+    let hasInfoDiff = false;
+    if (hasTypeNote) {
+      try {
+        await env.DB.prepare('SELECT info_diff FROM invalid_reports LIMIT 1').all();
+        hasInfoDiff = true;
+      } catch (err) {
+        hasInfoDiff = false;
+      }
     }
 
     const stmts = [];
@@ -114,7 +191,7 @@ export async function onRequestPost(context) {
              这些字段最终会经 /api/quarantine/list 公开、并在后台 innerHTML 里渲染；
              现在所有出口都做了 escapeHtml，但「不可信输入原样落库」是纵深防御的缺口，
              源头清一次的成本最低。【回退办法】删掉 .replace(/[<>]/g, '') 即可。 */
-    const name = String(item.name || '').replace(/[<>]/g, '').trim().slice(0, 100);
+      const name = String(item.name || '').replace(/[<>]/g, '').trim().slice(0, 100);
       const category = String(item.category || '').replace(/[<>]/g, '').trim().slice(0, 30);
       const type = REPORT_TYPES.includes(String(item.type || '').trim()) ? String(item.type).trim() : 'invalid';
       const note = String(item.note || '').replace(/[<>]/g, '').trim().slice(0, 300);
@@ -123,20 +200,43 @@ export async function onRequestPost(context) {
 
       if (type === 'invalid' && !autoIds.includes(id)) autoIds.push(id);
 
+      /* 只有「信息出错」才需要前后对比；无效上报存了也没人看，一律 null。 */
+      const infoDiff = type === 'info' ? JSON.stringify(buildInfoDiff(item, id)) : null;
+
+      const cols = ['music_id', 'name', 'category', 'reporter'];
+      const vals = [id, name || null, category || null, validReporter];
+      if (hasTypeNote) {
+        cols.push('type', 'note');
+        vals.push(type, note || null);
+        if (hasInfoDiff) {
+          cols.push('info_diff');
+          vals.push(infoDiff);
+        }
+      }
+
       stmts.push(
         env.DB.prepare(
-          `INSERT OR IGNORE INTO invalid_reports (music_id, name, category, reporter, type, note)
-           VALUES (?, ?, ?, ?, ?, ?)`
-        ).bind(id, name || null, category || null, validReporter, type, note || null)
+          `INSERT OR IGNORE INTO invalid_reports (${cols.join(', ')})
+           VALUES (${cols.map(() => '?').join(', ')})`
+        ).bind(...vals)
       );
-      refreshes.push(
-        env.DB.prepare(
-          `UPDATE invalid_reports
-              SET type = ?, name = ?, category = ?, note = ?,
-                  status = 'pending', updated_at = datetime('now', 'localtime')
-            WHERE music_id = ? AND reporter = ? AND status = 'pending'`
-        ).bind(type, name || null, category || null, note || null, id, validReporter)
-      );
+
+      if (hasTypeNote) {
+        const setCols = ['type = ?', 'name = ?', 'category = ?', 'note = ?',
+          "status = 'pending'", "updated_at = datetime('now', 'localtime')"];
+        const setVals = [type, name || null, category || null, note || null];
+        if (hasInfoDiff) {
+          setCols.splice(4, 0, 'info_diff = ?');
+          setVals.splice(4, 0, infoDiff);
+        }
+        refreshes.push(
+          env.DB.prepare(
+            `UPDATE invalid_reports
+                SET ${setCols.join(', ')}
+              WHERE music_id = ? AND reporter = ? AND status = 'pending'`
+          ).bind(...setVals, id, validReporter)
+        );
+      }
     }
 
     if (stmts.length === 0) {
@@ -150,19 +250,12 @@ export async function onRequestPost(context) {
     let duplicates = 0;
     let results;
     /* refreshLegacy：迁移没跑、退回旧写法时为 true（旧表没有 type/note 列，别去刷） */
-    let refreshLegacy = false;
+    let refreshLegacy = !hasTypeNote;
     try {
       results = await env.DB.batch(stmts);
     } catch (err) {
-      /* type / note 两列要靠 migrations.sql 第 3 组补上。
-               万一是「代码先上线、SQL 还没跑」，这里的 INSERT 会报 no such column ——
-               不能让玩家看到「上报失败」：**退回旧的 4 列写法**，上报照旧进后台（只是少了类型与说明），
-               迁移跑完就自动走上面那条路。 */
-      const legacy = raw
-        .filter(item => item && typeof item === 'object')
-        .map(item => String(item.id === undefined || item.id === null ? '' : item.id).trim())
-        .filter(id => ID_PATTERN.test(id));
-      if (legacy.length === 0) throw err;
+      /* 兜底：万一列探测和实际写入不一致（例如并发迁移），退回最早的 4 列写法。
+         玩家不能看到「上报失败」——数据少一点也比丢掉反馈强。 */
       const legacyStmts = [];
       for (const item of raw) {
         if (!item || typeof item !== 'object') continue;
@@ -180,7 +273,8 @@ export async function onRequestPost(context) {
           )
         );
       }
-      console.warn('[invalid/report] type/note 列还不存在（迁移没跑？），已退回旧写法：', err && err.message);
+      if (legacyStmts.length === 0) throw err;
+      console.warn('[invalid/report] 列还没迁移完，已退回旧写法：', err && err.message);
       results = await env.DB.batch(legacyStmts);
       refreshLegacy = true;
     }

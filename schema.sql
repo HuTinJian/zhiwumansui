@@ -17,6 +17,10 @@
 -- status：pending 待处理 | ignored 已忽略（历史遗留） | removed 已下架
 --         | noted 已审核·无需处理（后台「🗑️ 删记录」不再是真删行，
 --           改成标这个状态，好让上报者能查到「我报的过没过审核」）
+-- type：invalid 无效ID | info 信息出错
+-- info_diff：仅 info 用，JSON { name:{from,to}, category:{from,to}, ids:[] } ——
+--   玩家改的是**一整组同名 ID**，这里原样记下「原值 → 新值」和整组 ID，
+--   后台据此显示「改歌名 / 改分类」与前后对比（见 functions/api/invalid/report.js）。
 -- ⚠️ noted 是纯 TEXT 取值，不需要改表结构、不需要跑迁移。
 CREATE TABLE IF NOT EXISTS invalid_reports (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -26,7 +30,10 @@ CREATE TABLE IF NOT EXISTS invalid_reports (
   reporter TEXT NOT NULL DEFAULT '',      -- 匿名浏览器身份（前端 getClientId()），用于去重与撤销
   status TEXT NOT NULL DEFAULT 'pending', -- pending | ignored | removed | noted
   created_at TEXT DEFAULT (datetime('now', 'localtime')),
-  updated_at TEXT DEFAULT (datetime('now', 'localtime'))
+  updated_at TEXT DEFAULT (datetime('now', 'localtime')),
+  type TEXT NOT NULL DEFAULT 'invalid',   -- invalid 无效ID | info 信息出错
+  note TEXT,
+  info_diff TEXT                          -- ✏️ 信息出错的「原值 → 新值」与整组 ID（JSON）
 );
 
 -- 开发者隔离区（界面文案已改叫「已下架」，表名保持不变，静态快照与前台隐藏逻辑都靠它）

@@ -180,8 +180,9 @@
     .myrep-tabs .seg-tab { font-size: 0.8rem; padding: 6px 14px; }
 
     /* ✏️ 信息出错 / ➕ 添加歌曲ID 两个弹窗里的表单（同一个样式块） */
-    .info-err-form { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 14px; }
-    .info-err-form label { font-size: 0.8rem; font-weight: 700; color: var(--text); }
+    .info-err-form { display: flex; flex-direction: column; gap: 12px; margin: 4px 0 18px; }
+    .ie-field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+    .info-err-form label { font-size: 0.8rem; font-weight: 700; color: var(--text); letter-spacing: 0.02em; }
     /* 「分类」下拉沿用同一套表单外观（与 input / textarea 完全一致）。【回退办法】删掉下面选择器里的 .info-err-form select, 这一行，下拉会退回浏览器默认外观（功能不受影响）。 */
     .info-err-form input,
     .info-err-form select,
@@ -189,19 +190,161 @@
       width: 100%;
       font-family: var(--font);
       font-size: 0.86rem;
-      padding: 9px 12px;
+      padding: 10px 12px;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       background: var(--bg-card);
       color: var(--text);
       resize: vertical;
+      transition: border-color var(--dur) var(--ease-soft), box-shadow var(--dur) var(--ease-soft), background var(--dur) var(--ease-soft);
     }
     /* 表单聚焦环走全局金令牌（金色只做标识/高亮线，不做大面积底）。 */
     .info-err-form input:focus,
     .info-err-form select:focus,
     .info-err-form textarea:focus { outline: 2px solid rgba(var(--gold-rgb), 0.45); border-color: var(--gold); }
+    .info-err-form input::placeholder,
+    .info-err-form textarea::placeholder { color: var(--text-muted); }
     /* 下拉本身跟输入框一样高、一样圆角；cursor 给个指针免得看不出来能点 */
     .info-err-form select { cursor: pointer; }
+
+    /* ---- 「正确的分类」选择器（按钮 + 胶囊面板，替代原生 select） ---- */
+    .cat-picker { position: relative; }
+    .cat-trigger {
+      width: 100%;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 0.86rem;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color var(--dur) var(--ease-soft), box-shadow var(--dur) var(--ease-soft), background var(--dur) var(--ease-soft);
+    }
+    .cat-trigger:hover { border-color: var(--border-strong); background: var(--bg-soft); }
+    .cat-trigger:focus-visible {
+      outline: 2px solid rgba(var(--gold-rgb), 0.45);
+      outline-offset: 1px;
+      border-color: var(--gold);
+    }
+    .cat-trigger-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      flex: 0 0 26px;
+      border-radius: 8px;
+      background: rgba(var(--gold-rgb), 0.14);
+      color: var(--gold-ink);
+      font-size: 0.86rem;
+      line-height: 1;
+    }
+    .cat-trigger-value {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+    .cat-trigger-value.is-empty { color: var(--text-muted); font-weight: 500; }
+    .cat-chev {
+      flex: 0 0 auto;
+      width: 8px;
+      height: 8px;
+      margin-right: 3px;
+      border-right: 1.8px solid var(--text-muted);
+      border-bottom: 1.8px solid var(--text-muted);
+      transform: rotate(45deg) translateY(-2px);
+      transition: transform var(--dur) var(--ease-soft);
+    }
+    .cat-picker.open .cat-chev { transform: rotate(225deg) translateY(-2px); }
+    .cat-picker.open .cat-trigger { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(var(--gold-rgb), 0.14); }
+    .cat-panel {
+      display: none;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 7px;
+      margin-top: 8px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-soft);
+      max-height: 330px;
+      overflow: auto;
+      overscroll-behavior: contain;
+      animation: catPanelIn 0.18s var(--ease-out) both;
+    }
+    .cat-picker.open .cat-panel { display: grid; }
+    /* 「不确定，先留空」比分类名长，桌面占两格；手机上自然占一格（两列时正好一行一项） */
+    @media (min-width: 521px) {
+      .cat-chip.is-blank { grid-column: span 2; }
+    }
+    @keyframes catPanelIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .cat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-card);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 0.78rem;
+      font-weight: 600;
+      line-height: 1.2;
+      cursor: pointer;
+      transition: transform var(--dur-fast) var(--ease-bounce), border-color var(--dur) var(--ease-soft),
+                  background var(--dur) var(--ease-soft), color var(--dur) var(--ease-soft);
+    }
+    .cat-chip .cat-chip-icon { font-size: 0.9rem; line-height: 1; }
+    .cat-chip .cat-chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cat-chip:hover { border-color: var(--gold); background: var(--gold-bg); color: var(--gold-ink); }
+    .cat-chip:focus-visible { outline: 2px solid rgba(var(--gold-rgb), 0.55); outline-offset: 1px; }
+    .cat-chip[aria-selected="true"] {
+      border-color: var(--gold);
+      background: var(--gold-bg);
+      color: var(--gold-ink);
+      box-shadow: inset 0 0 0 1px rgba(var(--gold-rgb), 0.35);
+    }
+    .cat-chip[aria-selected="true"]::after {
+      content: '✓';
+      margin-left: auto;
+      font-weight: 900;
+      color: var(--gold-ink);
+    }
+    .cat-chip.is-blank { color: var(--text-muted); font-weight: 500; }
+    .cat-chip.is-blank[aria-selected="true"] { color: var(--gold-ink); font-weight: 700; }
+    @media (max-width: 520px) {
+      .cat-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 208px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cat-panel, .cat-chip, .cat-trigger, .cat-chev { animation: none; transition: none; }
+    }
+
+    /* 弹窗顶部「涉及的 ID」：只显示数据，不再写操作说明 */
+    .ie-ids {
+      margin: 0 0 16px;
+      padding: 9px 12px;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-soft);
+      font-size: 0.78rem;
+      line-height: 1.6;
+      color: var(--text-muted);
+      word-break: break-all;
+    }
+    .ie-ids b { color: var(--text); font-weight: 700; letter-spacing: 0.02em; }
     /* 「✅ 确定上报 / 提交投稿」是弹窗里的主行动：朱砂渐变 + 奶白字（与页头「添加歌曲」同一套行动色）；金只做状态标识，不铺在按钮上。按钮用胶囊形（border-radius: var(--radius-pill)），内边距与「关闭 / 取消」对齐。 */
     .btn-info-confirm {
       background: linear-gradient(135deg, var(--primary-btn-a), var(--primary-btn-b));
@@ -1307,10 +1450,6 @@
       color: var(--primary-ink);
       word-break: break-all;
     }
-    #invalidCheckModal .icm-sub-tip {
-      font-size: 0.74rem;
-      color: var(--text-muted);
-    }
 
     /* 巡检终端：上面是像素矿车场景，下面是 HUD */
     .icm-console {
@@ -1821,8 +1960,8 @@
         <span class="tool-sep" aria-hidden="true"></span>
         <div class="tool-group">
           <span class="tool-label">管理</span>
-          <button class="btn btn-mine" id="openMyReportsBtn" title="看看你上报过哪些问题，可以在这里撤回">📌 问题上报</button>
-          <button class="btn btn-submit-song" id="openSubmitSongBtn" title="把你找到的歌曲 ID 投稿给站长">➕ 添加歌曲ID</button>
+          <button class="btn btn-mine" id="openMyReportsBtn" title="问题上报">📌 问题上报</button>
+          <button class="btn btn-submit-song" id="openSubmitSongBtn" title="添加歌曲ID">➕ 添加歌曲ID</button>
         </div>
       </div>
     </header>
@@ -1901,7 +2040,6 @@
 
 <span class="section-title">【版权投诉 · 内容下架】</span>
 如果你是权利人，认为本站整理的某个 ID 或链接侵犯了你的权利，请发邮件到 <a href="mailto:2560803486@qq.com">2560803486@qq.com</a>（页脚也有联系方式）。本站不存储任何音频文件，<b>收到通知后会立即断开相关链接</b>，必要时整条移除。
-（完整条文入口在弹窗最上面那条金色横幅里。）
 
 <span class="section-title">【继续之前】</span>
 点「取消」可以随时退出，什么都不会发生。点「确认跳转」表示你已阅读并理解以上内容，并同意自行承担使用第三方平台的风险。
@@ -1933,15 +2071,8 @@
 <span class="section-title">【你确认的是这件事】</span>
 接下来会在<b>新标签页打开 Roblox 官方页面</b>（create.roblox.com）。本站只做跳转：<b>不播放、不存储、不传播任何音频文件</b>，页面上也不会留下任何东西。
 
-<span class="section-title">【为什么会多这一步】</span>
-上一次点击时你已经看过风险提示，这一步只是再确认一次「确实要打开外部站点」。点「取消」＝放弃这次试听，什么都不会发生。
-
-<span class="section-title">【关于"不再提示"】</span>
-选「我已知晓，不再提示」后，这台浏览器以后点「🔗 试听」会直接跳转，不再弹这套提示；本站更新提示内容后，你会重新看到一次。
-
 <span class="section-title">【版权投诉 · 内容下架】</span>
 如果你是权利人，认为本站整理的某个 ID 或链接侵犯了你的权利，请发邮件到 <a href="mailto:2560803486@qq.com">2560803486@qq.com</a>。本站不存储任何音频文件，<b>收到通知后会立即断开相关链接</b>。
-（完整条文入口在弹窗最上面那条金色横幅里。）
       </div>
       <div class="modal-actions">
         <button class="btn btn-secondary" id="riskConfirmCancel">取消</button>
@@ -1955,10 +2086,6 @@
   <div class="modal" id="myReportsModal">
     <div class="modal-content">
       <h2>📌 问题上报</h2>
-      <p class="myrep-note">
-        这里只显示后台收到的上报记录与审核结果，实时同步。
-        后台还没处理的可以点「↩️ 撤回」；已经下架的由管理员那边定，你自己改不了。
-      </p>
       <!-- 两类上报的切换：只切这一个弹窗里显示哪一类，不发请求 -->
       <div class="seg-tabs myrep-tabs" id="myRepTypeTabs" role="tablist" aria-label="上报类型">
         <button type="button" class="seg-tab active" data-rtype="invalid" role="tab" aria-selected="true">🚫 无效ID</button>
@@ -1992,7 +2119,7 @@
       <div class="icm-head">
         <span class="icm-eyebrow"><i class="icm-dot"></i> ROBLOX · 音频资产巡检</span>
         <h2 id="invalidCheckTitle">正在检查ID是否无效中...</h2>
-        <p class="icm-sub">目标 ID：<b id="invalidCheckId">—</b><span class="icm-sub-tip">请保持页面打开，不要重复点击</span></p>
+        <p class="icm-sub">目标 ID：<b id="invalidCheckId">—</b></p>
       </div>
 
       <div class="icm-console" id="invalidCheckConsole">
@@ -2058,26 +2185,33 @@
   <div class="modal" id="infoErrorModal">
     <div class="modal-content">
       <h2>✏️ 信息出错</h2>
-      <p class="myrep-note">
-        这首歌的<b>信息</b>哪里不对（歌名 / 分类写错了）？改成正确的，或写一句说明，点「确定上报」送到后台。<br>
-        涉及的 ID：<b id="infoErrIds">—</b>
-      </p>
-      <!-- 说明里写「这个 ID 用不了」属于「无效处理」的活，这里先讲清楚分工。 -->
-      <p class="myrep-note" style="color:var(--primary-ink);font-weight:600;">
-        「这个 ID 放不出声 / 已经失效 / 打开是 404」<b>不是这里</b> ——
-        请用宝库里每首歌旁边的「🚫 无效处理」上报。
-      </p>
+      <p class="ie-ids">涉及的 ID：<b id="infoErrIds">—</b></p>
       <div class="info-err-form">
-        <label for="infoErrName">正确的歌名</label>
-        <input type="text" id="infoErrName" maxlength="100" placeholder="例如：晴天" autocomplete="off">
-        <label for="infoErrCategory">正确的分类</label>
-        <!-- 信息出错的分类是下拉（固定分类 + 第一项「（不确定就留空）」）；选项由 fillInfoErrCategories() 在打开弹窗时填；预填值不在列表里会临时补一项。 -->
-        <select id="infoErrCategory">
-          <option value="">（不确定就留空）</option>
-        </select>
-        <label for="infoErrNote">说明（选填）</label>
-        <textarea id="infoErrNote" maxlength="300" rows="3"
-                  placeholder="只写「信息哪里错了」，例如：歌名里有错别字 / 分类应该是摇滚 / 放出来不是这首歌"></textarea>
+        <div class="ie-field">
+          <label for="infoErrName">歌名</label>
+          <input type="text" id="infoErrName" maxlength="100" placeholder="填正确的歌名" autocomplete="off">
+        </div>
+        <div class="ie-field">
+          <label id="infoErrCategoryLabel">分类</label>
+          <!-- 分类不用原生 select：原生下拉在深色模式下是白底黑字的系统控件，和整站风格割裂。
+               改成「按钮 + 分类胶囊面板」，亮 / 暗两套主题都由页面 CSS 控制；值仍写进隐藏 input，
+               提交逻辑（读取 #infoErrCategory.value）完全不用改。 -->
+          <div class="cat-picker" id="infoErrCategoryPicker">
+            <button type="button" class="cat-trigger" id="infoErrCategoryTrigger"
+                    aria-haspopup="listbox" aria-expanded="false" aria-controls="infoErrCategoryPanel">
+              <span class="cat-trigger-icon" id="infoErrCategoryIcon" aria-hidden="true">⊘</span>
+              <span class="cat-trigger-value" id="infoErrCategoryText">不确定，先留空</span>
+              <span class="cat-chev" aria-hidden="true"></span>
+            </button>
+            <div class="cat-panel" id="infoErrCategoryPanel" role="listbox" aria-labelledby="infoErrCategoryLabel"></div>
+            <input type="hidden" id="infoErrCategory" value="">
+          </div>
+        </div>
+        <div class="ie-field">
+          <label for="infoErrNote">说明（选填）</label>
+          <textarea id="infoErrNote" maxlength="300" rows="3"
+                    placeholder="例如：歌名里有错别字 / 分类应该是摇滚"></textarea>
+        </div>
       </div>
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" id="cancelInfoError">取消</button>
@@ -2090,15 +2224,11 @@
   <div class="modal" id="submitSongModal">
     <div class="modal-content">
       <h2>➕ 添加歌曲ID</h2>
-      <p class="myrep-note">
-        把你找到的歌曲 ID 投稿上来（歌名顺手写上，管理员好核对）。<br>
-        投完要等站长在后台审核通过，通过之后就会出现在宝库里。
-      </p>
       <div class="info-err-form">
         <label for="submitSongName">歌名</label>
         <input type="text" id="submitSongName" maxlength="100" placeholder="例如：晴天" autocomplete="off">
         <!-- 游客投稿分类固定只有「🧩 玩家提供」；不再挑分类、不填类型/说明，只留歌名 + ID（后台也只按玩家提供入库）。【回退办法】从 git 历史恢复原来的 <select id="submitSongCategory">、<input id="submitSongGenre">、<textarea id="submitSongNote"> 三块，并恢复 js 里 fillSubmitCategories() 的调用。 -->
-        <p class="myrep-note submit-cat-fixed">分类：<b>🧩 玩家提供</b>（游客投稿统一进这里）</p>
+        <p class="myrep-note submit-cat-fixed">分类：<b>🧩 玩家提供</b></p>
         <label for="submitSongIds">歌曲 ID（一行一个，最多 20 个）</label>
         <textarea id="submitSongIds" rows="3" placeholder="例如：&#10;1876950732&#10;1441450732"></textarea>
       </div>
@@ -2741,15 +2871,15 @@ const AUX_TIMEOUT = 700;
         } else if (showFavOnly) {
           icon = '⭐';
           title = '还没有收藏任何歌曲';
-          hint = '在列表里点歌曲左侧的 ☆ 就能收藏';
+          hint = '点 ☆ 收藏';
         } else if (showLatestOnly) {
           icon = '🆕';
           title = '目前还没有新收录的歌曲';
-          hint = '开发者录入新歌后会出现在这里';
+          hint = '';
         } else if (showHotOnly) {
           icon = '🔥';
           title = '暂时还没有热门数据';
-          hint = '复制或试听任意 ID 后，热门榜就会开始累积';
+          hint = '';
         } else if (currentKeyword.trim()) {
           /* 关键词在别的分类里可能有结果，只是被当前分类挡住 —— 直接告诉用户 */
           const kw = currentKeyword.trim().toLowerCase();
@@ -2940,9 +3070,9 @@ const AUX_TIMEOUT = 700;
               <span class="id-number">${sid}</span>
               <div class="id-actions">
                 <button type="button" class="btn-fav ${isFav ? 'active' : ''}" data-id="${sid}" title="收藏" aria-label="收藏 ${sid}" aria-pressed="${isFav}">${isFav ? '⭐' : '☆'}</button>
-                <button type="button" class="btn-play" data-id="${sid}" aria-label="试听 ${sid}">🔗 试听</button>
                 <button type="button" class="btn-copy" data-id="${sid}" aria-label="复制 ID ${sid}">📋 复制</button>
-                <button type="button" class="btn-invalid${reported ? ' reported' : ''}" data-id="${sid}" data-name="${safeName}" data-category="${catStrEsc}" title="${reported ? '撤销这次无效上报' : '上报无效（送到后台的无效音乐ID管理）'}" aria-label="${reported ? '撤销 ID ' + sid + ' 的无效上报' : '上报 ID ' + sid + ' 无效'}" aria-pressed="${reported}">${reported ? '↩️ 撤销' : '🚫 无效处理'}</button>
+                <button type="button" class="btn-play" data-id="${sid}" aria-label="试听 ${sid}">🔗 试听</button>
+                <button type="button" class="btn-invalid${reported ? ' reported' : ''}" data-id="${sid}" data-name="${safeName}" data-category="${catStrEsc}" title="${reported ? '撤销无效上报' : '上报无效'}" aria-label="${reported ? '撤销 ID ' + sid + ' 的无效上报' : '上报 ID ' + sid + ' 无效'}" aria-pressed="${reported}">${reported ? '↩️ 撤销' : '🚫 无效处理'}</button>
               </div>
             </div>
           `;
@@ -2955,7 +3085,7 @@ const AUX_TIMEOUT = 700;
           <div class="group-header">
             <div class="group-name">${nameHtml}</div>
             <div class="group-actions">
-              <button type="button" class="btn-info-error" title="这首歌的歌名 / 分类 / ID 哪里不对？点这里改一改再上报">✏️ 信息出错</button>
+              <button type="button" class="btn-info-error" title="信息出错">✏️ 信息出错</button>
             </div>
             <span class="group-category">${escapeHtml(catStr)}</span>
           </div>
@@ -3018,8 +3148,8 @@ const AUX_TIMEOUT = 700;
       btn.classList.toggle('blocked', blocked);
       btn.setAttribute('aria-disabled', blocked ? 'true' : 'false');
       btn.title = blocked
-        ? '这首歌你已经报过「无效」了：先在「📌 问题上报 → 🚫 无效ID」里撤回，才能报「信息出错」'
-        : '这首歌的歌名 / 分类 / ID 哪里不对？点这里改一改再上报';
+        ? '先撤回无效上报'
+        : '信息出错';
     }
 
     function openInfoError(btn) {
@@ -3028,7 +3158,7 @@ const AUX_TIMEOUT = 700;
 
       /* 「以无效为主」：这一组已经报过无效 → 不开弹窗，直接告诉他去撤回 */
       if (groupHasInvalidReport(groupEl)) {
-        showToast('🚫 这首歌你已经报过「无效」了：先在「📌 问题上报 → 🚫 无效ID」里撤回，才能报「信息出错」');
+        showToast('🚫 先撤回无效上报');
         openMyReports('invalid');
         return;
       }
@@ -3046,18 +3176,17 @@ const AUX_TIMEOUT = 700;
       openInfoErrorModal(ids, nameText, catText.replace(/^[^\s]+\s+/, '').trim(), '');
     }
 
-    /* 真正打开「✏️ 信息出错」弹窗的那一步：宝库页那颗「信息出错」和「试听发现 ID 无效」两处都要用，预填值不一样。name / category / note 都只是预填，玩家还能改；ids 只显示、不提交（只报 ids[0]）。 */
+    /* 真正打开「✏️ 信息出错」弹窗的那一步：宝库页那颗「信息出错」和「试听发现 ID 无效」两处都要用，预填值不一样。name / category / note 都只是预填，玩家还能改；ids 是这一组的所有 ID（整组修改，提交时一并带给后台）。 */
     function openInfoErrorModal(ids, name, category, note) {
       const list = (ids || []).map(v => String(v || '').trim()).filter(Boolean);
       if (list.length === 0) { showToast('没拿到 ID，请关掉重新点一次'); return; }
 
       const nameInput = document.getElementById('infoErrName');
-      const catInput = document.getElementById('infoErrCategory');
       const noteInput = document.getElementById('infoErrNote');
       if (nameInput) nameInput.value = name || '';
-      /* 分类是下拉：先按预填值把选项填好，再选中它 */
+      /* 分类是胶囊选择器：先按预填值把选项填好，再选中它 */
       fillInfoErrCategories(category);
-      void catInput;
+      setInfoErrCategoryOpen(false);
       if (noteInput) noteInput.value = note || '';
 
       const ref = document.getElementById('infoErrIds');
@@ -3066,7 +3195,8 @@ const AUX_TIMEOUT = 700;
       const modal = document.getElementById('infoErrorModal');
       if (modal) {
         modal.dataset.ids = JSON.stringify(list);
-        /* 把这首歌原本的歌名 / 分类记下来 —— 万一玩家其实是想报「无效」，转成无效上报时要用原值，不能用他在这个框里改的值。 */
+        /* 把这首歌原本的歌名 / 分类记下来 —— 提交时靠它判断玩家到底改了哪一项，
+           后台也才能显示「原来 → 现在」的对比。 */
         modal.dataset.origName = String(name || '');
         modal.dataset.origCategory = String(category || '');
       }
@@ -3081,12 +3211,20 @@ const AUX_TIMEOUT = 700;
       try { ids = JSON.parse(modal.dataset.ids || '[]'); } catch (e) { ids = []; }
       if (!Array.isArray(ids) || ids.length === 0) { showToast('没拿到 ID，请关掉重新点一次'); return; }
 
-      const name = (document.getElementById('infoErrName') || {}).value || '';
-      const category = (document.getElementById('infoErrCategory') || {}).value || '';
-      const note = (document.getElementById('infoErrNote') || {}).value || '';
+      const name = String((document.getElementById('infoErrName') || {}).value || '').trim();
+      const category = String((document.getElementById('infoErrCategory') || {}).value || '').trim();
+      const note = String((document.getElementById('infoErrNote') || {}).value || '').trim();
 
-      if (!String(name).trim() && !String(category).trim() && !String(note).trim()) {
-        showToast('至少改一样、或者写一句说明，再点「确定上报」');
+      /* 原来是什么：打开弹窗时记下的值。用来判断玩家真正改了哪一项，
+         并原样带给后台做「原来 → 现在」的对比。 */
+      const origName = String(modal.dataset.origName || '').trim();
+      const origCategory = String(modal.dataset.origCategory || '').trim();
+      const nameChanged = !!name && name !== origName;
+      const categoryChanged = !!category && category !== origCategory;
+
+      if (!name) { showToast('歌名不能为空'); return; }
+      if (!nameChanged && !categoryChanged && !note) {
+        showToast('还没有改任何信息，也没写说明');
         return;
       }
 
@@ -3105,31 +3243,28 @@ const AUX_TIMEOUT = 700;
       ];
       const noteLower = String(note).toLowerCase();
       const looksInvalid = INVALID_WORDS.some(w => noteLower.indexOf(w.toLowerCase()) !== -1);
-
       if (looksInvalid) {
-        /* 说明里写「取不到音频 / 下架 / 这个 ID 无效」的，一律弹窗拦下，这条信息出错反馈不加入后台，也不自动转成无效上报（要报无效请他自己点「🚫 无效处理」，避免两条链混在一起）。【回退办法】从 git 历史恢复本段原来的「改成无效上报 / 继续报信息出错」分支。 */
-        await showConfirm(
-          '⚠️ 这条要报「无效处理」，不是「信息出错」',
-          '你写的内容是在说「这个 ID 用不了 / 取不到音频 / 已经下架 / 是无效的」。\n\n' +
-          '「✏️ 信息出错」只用来改「歌名 / 分类」这种信息写错的问题；\n' +
-          '「ID 放不出来」请关掉这个窗口，点这首歌旁边的「🚫 无效处理」上报。\n\n' +
-          '这条信息出错反馈不会提交到后台。',
-          { okText: '我知道了', cancelText: '关闭' }
-        );
+        /* 说明里写「取不到音频 / 下架 / 这个 ID 无效」的：这属于「无效处理」，不提交信息出错。
+           用一句 toast 拦住即可，不再弹长篇分工说明。 */
+        showToast('这条请用「🚫 无效处理」上报');
         return;
       }
 
       const okBtn = document.getElementById('confirmInfoError');
       if (okBtn) okBtn.disabled = true;
 
-      /* 一类上报只报一条：带上这一组的主 ID（第一个），避免同一个问题在后台出现好几行。
-         主要信息放在 name / category / note 里，管理员一眼就能看出要改什么。 */
+      /* 一类上报只报一条：后台按主 ID（第一个）聚合，避免同一个问题出现好几行。
+         groupIds 带上整组 ID —— 玩家改的是这一整组同名 ID，后台保存时也整组生效。
+         origName / origCategory 让后台能准确显示「改歌名 / 改分类」以及前后对比。 */
       const res = await sendInvalidReport([{
         id: ids[0],
-        name: String(name).trim(),
-        category: String(category).trim(),
+        name,
+        category,
         type: 'info',
-        note: String(note).trim()
+        note,
+        origName,
+        origCategory,
+        groupIds: ids
       }]);
 
       if (okBtn) okBtn.disabled = false;
@@ -3144,7 +3279,7 @@ const AUX_TIMEOUT = 700;
       }
 
       closeModal('infoErrorModal');
-      showToast('✏️ 已上报「信息出错」，站长会在后台看到（可在「📌 问题上报」里撤回）');
+      showToast('✏️ 已上报');
     }
 
     /* 整个列表只绑一次监听器：新增节点自动生效，不用反复绑定 */
@@ -3380,9 +3515,7 @@ const AUX_TIMEOUT = 700;
       if (typeof showConfirm !== 'function') return status;
       const want = await showConfirm(
         '🚫 这个 ID 无效',
-        'ID ' + sid + ' 在 Roblox 那边取不到音频（已经下架 / 不存在），' +
-        '所以这个 ID 是无效的 —— 放了也没有声音。\n\n' +
-        '要把它报给站长处理吗？（报完站长会在后台下架它）',
+        'ID ' + sid + ' 在 Roblox 那边取不到音频（已下架或不存在）。',
         { okText: '🚫 上报这个无效 ID', cancelText: '不用了' }
       );
       if (!want) return status;
@@ -3397,7 +3530,7 @@ const AUX_TIMEOUT = 700;
         invalidReported.add(sid);
         saveInvalidReported();
         paintInvalidRow(sid);
-        showToast('🚫 已上报「无效 ID」，站长会在后台处理');
+        showToast('🚫 已上报无效 ID');
       }
       return status;
     }
@@ -3564,7 +3697,7 @@ const AUX_TIMEOUT = 700;
         btn.classList.toggle('reported', reported);
         btn.setAttribute('aria-pressed', reported ? 'true' : 'false');
         btn.textContent = reported ? '↩️ 撤销' : '🚫 无效处理';
-        btn.title = reported ? '撤销这次无效上报' : '上报无效（送到后台的无效音乐ID管理）';
+        btn.title = reported ? '撤销无效上报' : '上报无效';
         row = btn.closest('.id-row');
       });
       if (row) row.classList.toggle('reported', reported);
@@ -3865,7 +3998,7 @@ const AUX_TIMEOUT = 700;
           const waitTitle = icmById('invalidCheckTitle');
           if (waitTitle) waitTitle.textContent = '暂时无法确定该 ID 是否无效，等待第 2 次检查…';
           icmSetCap(70);
-          icmShowResult('warn', '暂时无法确定该 ID 是否无效', '第 1 次检测没拿到明确结论。为避免误判，正在等待第 2 次检查（约 2 秒）…');
+          icmShowResult('warn', '暂时无法确定该 ID 是否无效', '2 秒后自动复查一次。');
           icmLog('HOLD · 第 1 次检测未给结论，2 秒后自动复查', 'warn');
           await icmSleep(2000);
 
@@ -3900,8 +4033,8 @@ const AUX_TIMEOUT = 700;
           if (!insist) {
             icmLog('VER · 检测结果：音频仍可访问', 'warn');
             icmSettle('warn', '✅ 检测完成 · 这个 ID 目前有效',
-              '检测结果：这个 ID 目前有效（没有上报）',
-              '检测显示这个 ID 现在还能正常取到音频，所以这次没有提交任何上报。可能它确实没坏，也可能是你那边网络 / 地区临时抽风。谢谢你愿意帮我们检查 —— 如果之后确实放不出声，欢迎再来点「无效处理」。');
+              '这个 ID 目前有效（本次未上报）',
+              '现在还能正常取到音频，可能只是刚才网络波动。');
             icmLog('SKIP · 你选择了先不上报', 'muted');
             return;
           }
@@ -3910,8 +4043,8 @@ const AUX_TIMEOUT = 700;
           icmLog('VER · 检测结果：音频仍可访问（这次不上报）', 'warn');
           icmLog('HOLD · 检测仍判定有效，已阻止这次上报', 'muted');
           icmSettle('warn', '✅ 检测完成 · 这个 ID 目前有效',
-            '检测结果：这个 ID 目前有效（没有上报）',
-            '检测显示这个 ID 现在还能正常取到音频，所以这次没有提交上报。可能它确实没坏，也可能是你那边网络 / 地区临时抽风；如果之后确实放不出声，欢迎再来点「无效处理」。');
+            '这个 ID 目前有效（本次未上报）',
+            '现在还能正常取到音频，可能只是刚才网络波动。');
           return;
         }
 
@@ -3938,12 +4071,12 @@ const AUX_TIMEOUT = 700;
         let tone = 'ok';
         let titleText = '✅ 已确认无效并上报';
         let resultTitle = '上报成功';
-        let resultText = 'ID ' + id + ' 已送入后台待处理队列，站长复核后会下架。感谢反馈！';
+        let resultText = '已上报，等待管理员处理。';
         if (verdict === 'unknown') {
           tone = 'warn';
           titleText = '📡 上报完成 · 两次检测都没结论';
           resultTitle = '已上报，等人工复核';
-          resultText = '第 1 次和第 2 次检测都没能确定这个 ID 是否无效（网络或限流都可能），你的上报已经送达后台，站长会人工核实。';
+          resultText = '已上报，等待管理员人工复核。';
         }
 
         icmSettle(tone, titleText, resultTitle, resultText);
@@ -3954,7 +4087,7 @@ const AUX_TIMEOUT = 700;
         if (verdict === 'invalid') invalidCheckAutoClose = setTimeout(closeInvalidCheck, 2600);
       } catch (err) {
         /* 失败必须如实说：不标记「已上报」，也不把进度条做到 100% 骗人 */
-        icmSettle('fail', '❌ 上报失败', '这次没有上报成功', '网络或后台暂时不可用，这条没有记成「已上报」，可以稍后再试。');
+        icmSettle('fail', '❌ 上报失败', '这次没有上报成功', '网络或后台暂时不可用，可以稍后再试。');
         icmLog('ERR · 上报没有送达，请稍后重试', 'fail');
       }
     }
@@ -4037,8 +4170,8 @@ const AUX_TIMEOUT = 700;
     /* 两类上报（2026-10-07 站主要求）：
        invalid = 🚫 无效ID（这个 ID 放不出声）；info = ✏️ 信息出错（歌名 / 分类不对）。 */
     const MY_REP_TYPES = {
-      invalid: { text: '🚫 无效ID', empty: '你还没有上报过无效 ID。<br>在宝库里点某首歌旁边的「🚫 无效处理」就会出现在这里。' },
-      info: { text: '✏️ 信息出错', empty: '你还没有报过「信息出错」。<br>在宝库里点某首歌右上角的「✏️ 信息出错」，改好信息再「确定上报」就会出现在这里。' }
+      invalid: { text: '🚫 无效ID', empty: '你还没有上报过无效 ID。' },
+      info: { text: '✏️ 信息出错', empty: '你还没有报过「信息出错」。' }
     };
 
     /* 2026-10-26 站主定死语义（原来这里正好写反了）：
@@ -4116,7 +4249,7 @@ const AUX_TIMEOUT = 700;
       }
       forgetLocal([sid]);
       paintMyRepTable(false);
-      showToast('🗑️ 已删除记录（后台也一起删掉了）');
+      showToast('🗑️ 已删除');
     }
 
     const MY_REP_STATUS = {
@@ -4124,10 +4257,10 @@ const AUX_TIMEOUT = 700;
            removed = 确认无效并下架 = 反馈成功
            fixed   = 信息出错已改好 = 反馈成功（前端映射成 removed）
            noted   = 无效反馈（乱报）→ 一直保留，不再 30 分钟消失 */
-      pending: { text: '⏳ 待审核', cls: 'pending', canRestore: true, tip: '管理员还没看，可以自己撤回' },
-      removed: { text: '✅ 反馈成功', cls: 'removed', canRestore: false, tip: '管理员核实这个 ID 确实无效，已下架（这条会一直保留）' },
-      noted: { text: '❌ 无效反馈', cls: 'noted', canRestore: false, tip: '管理员核实后认为这条反馈不成立（ID 其实没问题）' },
-      local: { text: '📌 仅本地记录', cls: 'local', canRestore: true, tip: '后台已经没有这条上报了（可能已处理或换了设备），点「🧹 清除」把本地标记擦掉' }
+      pending: { text: '⏳ 待审核', cls: 'pending', canRestore: true, tip: '等待管理员审核' },
+      removed: { text: '✅ 反馈成功', cls: 'removed', canRestore: false, tip: '已下架' },
+      noted: { text: '❌ 无效反馈', cls: 'noted', canRestore: false, tip: '反馈不成立' },
+      local: { text: '📌 仅本地记录', cls: 'local', canRestore: true, tip: '后台没有这条记录' }
     };
     /* 2026-10-07：「已忽略」这个状态随后台那一段一起下线（没问题的上报后台直接删记录）。
        D1 里万一还留着历史 ignored 行，页面**不再显示**它们（下面 mergeMyRepRows 里过滤掉）；
@@ -4320,7 +4453,7 @@ const AUX_TIMEOUT = 700;
         const tip = (MY_REP_TYPES[myRepType] || MY_REP_TYPES.invalid).empty;
         /* 后台连不上时不再退化成「本地缓存列表」（站主不要），只如实说这次没取到。 */
         wrap.innerHTML = '<div class="myrep-empty">' +
-          (offline ? '⚠️ 后台暂时连不上，这次取不到上报记录；稍后再打开就会恢复。' : tip) +
+          (offline ? '⚠️ 取不到上报记录' : tip) +
           '</div>';
         return;
       }
@@ -4351,7 +4484,7 @@ const AUX_TIMEOUT = 700;
             (row.status === 'local' ? '🧹 清除' : '↩️ 撤回') + '</button>';
         } else {
           /* 2026-11-29：删除记录 = 连后台一起删（只删自己那条）。 */
-          html += '<button type="button" class="myrep-btn myrep-btn-del" data-del-rep="' + escAttr(row.id) + '" title="从你的列表和后台记录里一起删掉">🗑️ 删除记录</button>';
+          html += '<button type="button" class="myrep-btn myrep-btn-del" data-del-rep="' + escAttr(row.id) + '" title="删除记录">🗑️ 删除记录</button>';
         }
         html += '</div>';
         /* 第三行：说明（有才显示） */
@@ -4363,8 +4496,7 @@ const AUX_TIMEOUT = 700;
 
       html += '</div>';
       if (offline) {
-        html += '<div class="myrep-empty">⚠️ 后台暂时连不上，状态可能不是最新；' +
-          '稍后再打开就会同步。</div>';
+        html += '<div class="myrep-empty">⚠️ 状态可能不是最新</div>';
       }
       wrap.innerHTML = html;
     }
@@ -4489,13 +4621,76 @@ const AUX_TIMEOUT = 700;
        提交时 submitSongIds() 直接使用 CAT_PLAYER_PROVIDED。
        【回退办法】从 git 历史恢复 fillSubmitCategories() 与 <select id="submitSongCategory">。 */
 
-    /* 2026-10-17 新增：「✏️ 信息出错」弹窗的分类也做成下拉（同样没有「其它」）。
-       · 第一项「（不确定就留空）」值为空串（保持原来「不确定可以留空」的行为）；
-       · 后面是站内 14 个分类 + 数据里真实出现过的分类；
-       · 预填值不在列表里时临时补一项，免得 select 落回第一项、把原分类显示错。 */
+    /* 分类胶囊上的小图标：只做视觉标识，不参与提交值（分类名本身保持原样，
+       否则筛选、后台统计、D1 里已存的分类都会对不上）。 */
+    const CATEGORY_ICONS = {
+      '中文流行': '🎤',
+      '英文热门': '🌍',
+      '电子舞曲': '🎛️',
+      '古风国风': '🏮',
+      '搞笑音效': '😂',
+      '剧情情绪': '🎭',
+      '游戏动漫': '🎮',
+      '舒缓治愈': '🌿',
+      '古典器乐': '🎻',
+      '恐怖紧张': '👻',
+      '摇滚金属': '🎸',
+      '嘻哈说唱': '🎙️',
+      '音效素材': '🔔',
+      '影视节日': '🎬',
+      'Phonk/DJ': '🎧',
+      '🧩 玩家提供': '🧩'
+    };
+
+    function categoryIcon(name) {
+      return CATEGORY_ICONS[String(name || '').trim()] || '🎵';
+    }
+
+    /* 当前选中的分类值（空串 = 不确定 / 不修改） */
+    function getInfoErrCategory() {
+      const input = document.getElementById('infoErrCategory');
+      return input ? String(input.value || '') : '';
+    }
+
+    /* 把选中值同步到：隐藏 input、触发器文字、每个胶囊的 aria-selected。
+       隐藏 input 保留下来，是为了让提交逻辑 / 后台接口完全不用改。 */
+    function setInfoErrCategory(value) {
+      const input = document.getElementById('infoErrCategory');
+      const textEl = document.getElementById('infoErrCategoryText');
+      const iconEl = document.getElementById('infoErrCategoryIcon');
+      const panel = document.getElementById('infoErrCategoryPanel');
+      const want = String(value || '').trim();
+
+      if (input) input.value = want;
+      if (textEl) {
+        textEl.textContent = want || '不确定，先留空';
+        textEl.classList.toggle('is-empty', !want);
+      }
+      if (iconEl) iconEl.textContent = want ? categoryIcon(want) : '⊘';
+      if (panel) {
+        panel.querySelectorAll('.cat-chip').forEach(chip => {
+          chip.setAttribute('aria-selected', chip.dataset.value === want ? 'true' : 'false');
+        });
+      }
+    }
+
+    function setInfoErrCategoryOpen(open) {
+      const picker = document.getElementById('infoErrCategoryPicker');
+      const trigger = document.getElementById('infoErrCategoryTrigger');
+      if (!picker || !trigger) return;
+      const next = !!open;
+      picker.classList.toggle('open', next);
+      trigger.setAttribute('aria-expanded', next ? 'true' : 'false');
+    }
+
+    /* 「✏️ 信息出错」的分类选择器：按钮 + 胶囊面板（替代原生 select）。
+       · 第一项「不确定，先留空」值为空串，保持「不确定可以留空」的旧行为；
+       · 后续是站内 15 个分类；
+       · 预填值不在名单里（例如老数据里的临时叫法 / 多分类组合）时临时补一项，
+         避免打开弹窗就把原分类显示错。 */
     function fillInfoErrCategories(prefill) {
-      const sel = document.getElementById('infoErrCategory');
-      if (!sel) return;
+      const panel = document.getElementById('infoErrCategoryPanel');
+      if (!panel) return;
 
       const names = [];
       const seen = Object.create(null);
@@ -4506,28 +4701,72 @@ const AUX_TIMEOUT = 700;
         names.push(c);
       };
       CATEGORY_WHITELIST.forEach(push);
-      /* 2026-10-17：不再从 songDatabase 补分类（站主要求别出现「英文歌」这种临时叫法）。 */
-
-      sel.innerHTML = '';
-      const blank = document.createElement('option');
-      blank.value = '';
-      blank.textContent = '（不确定就留空）';
-      sel.appendChild(blank);
-      names.forEach(name => {
-        const o = document.createElement('option');
-        o.value = name;
-        o.textContent = name;
-        sel.appendChild(o);
-      });
 
       const want = String(prefill || '').trim();
-      if (want && !names.includes(want)) {
-        const extra = document.createElement('option');
-        extra.value = want;
-        extra.textContent = want + '（原分类）';
-        sel.appendChild(extra);
-      }
-      sel.value = want || '';
+      if (want && !names.includes(want)) names.push(want);
+
+      panel.innerHTML = '';
+
+      const mkChip = (value, label, extraClass, title) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'cat-chip' + (extraClass ? ' ' + extraClass : '');
+        chip.dataset.value = value;
+        chip.setAttribute('role', 'option');
+        chip.setAttribute('aria-selected', 'false');
+        if (title) chip.title = title;
+
+        const icon = document.createElement('span');
+        icon.className = 'cat-chip-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.textContent = value ? categoryIcon(value) : '⊘';
+        chip.appendChild(icon);
+
+        const text = document.createElement('span');
+        text.className = 'cat-chip-text';
+        text.textContent = label;
+        chip.appendChild(text);
+
+        panel.appendChild(chip);
+        return chip;
+      };
+
+      mkChip('', '不确定，先留空', 'is-blank');
+      names.forEach(name => mkChip(name, name, '', ''));
+      setInfoErrCategory(want);
+    }
+
+    /* 选择器事件只绑一次：触发器开合、点胶囊选中、点外面 / Esc 收起。
+       胶囊是原生 button，键盘 Tab + Enter / Space 天然可用。 */
+    function bindInfoErrCategoryPicker() {
+      const picker = document.getElementById('infoErrCategoryPicker');
+      const trigger = document.getElementById('infoErrCategoryTrigger');
+      const panel = document.getElementById('infoErrCategoryPanel');
+      if (!picker || !trigger || !panel) return;
+
+      trigger.addEventListener('click', () => {
+        setInfoErrCategoryOpen(!picker.classList.contains('open'));
+      });
+
+      panel.addEventListener('click', e => {
+        const chip = e.target.closest ? e.target.closest('.cat-chip') : null;
+        if (!chip || !panel.contains(chip)) return;
+        setInfoErrCategory(chip.dataset.value || '');
+        setInfoErrCategoryOpen(false);
+        trigger.focus();
+      });
+
+      document.addEventListener('click', e => {
+        if (!picker.classList.contains('open')) return;
+        if (picker.contains(e.target)) return;
+        setInfoErrCategoryOpen(false);
+      });
+
+      picker.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        setInfoErrCategoryOpen(false);
+        trigger.focus();
+      });
     }
 
     /* 2026-10-17：syncSubmitCategoryCustom() 随「✍️ 其它（自己写）」一起删除
@@ -4578,7 +4817,7 @@ const AUX_TIMEOUT = 700;
         .map(s => s.trim())
         .filter(Boolean);
 
-      if (!name) { showToast('歌名写一下吧，管理员好核对'); return; }
+      if (!name) { showToast('请填写歌名'); return; }
       if (rawIds.length === 0) { showToast('至少填一个歌曲 ID'); return; }
 
       /* 去重 + 限 20 个（服务端单次上限也是 20） */
@@ -4622,7 +4861,7 @@ const AUX_TIMEOUT = 700;
 
       if (btn) btn.disabled = false;
       closeModal('submitSongModal');
-      showToast('✅ 已投稿 ' + ids.length + ' 个 ID（分类：' + category + '），等站长审核通过就会出现在宝库里');
+      showToast('✅ 已投稿 ' + ids.length + ' 个 ID');
     }
 
     /* 事件绑定（bindControls 里调用一次） */
@@ -4676,6 +4915,7 @@ const AUX_TIMEOUT = 700;
       const confirmInfo = document.getElementById('confirmInfoError');
       if (cancelInfo) cancelInfo.addEventListener('click', () => closeModal('infoErrorModal'));
       if (confirmInfo) confirmInfo.addEventListener('click', submitInfoError);
+      bindInfoErrCategoryPicker();
 
       /* ➕ 添加歌曲ID 弹窗（2026-10-07） */
       const openSong = document.getElementById('openSubmitSongBtn');

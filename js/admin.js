@@ -586,6 +586,24 @@ async function loadRobloxStats() {
       }
     } catch (e) {}
 
+    /* 建 id → 歌曲 索引：给「信息出错」的旧上报补原值用（新上报自带 infoDiff）。
+       D1 里的同 ID 覆盖主数据：后台改过名的歌，当前值以 D1 为准。 */
+    adminSongIndex = new Map();
+    (Array.isArray(musicData) ? musicData : []).forEach(item => {
+      if (!item || !item.id) return;
+      adminSongIndex.set(String(item.id), {
+        name: String(item.name || ''),
+        category: String(item.category || '')
+      });
+    });
+    (Array.isArray(extraData) ? extraData : []).forEach(item => {
+      if (!item || !item.id) return;
+      adminSongIndex.set(String(item.id), {
+        name: String(item.name || ''),
+        category: String(item.category || '')
+      });
+    });
+
     /* 总 ID 数 / 歌曲组数：两份数据先合并再按 id、name 去重，避免两边都有的被算两次；
        D1 没读到时显示 '-'，而不是看起来像 0 条 */
     const seenIds = new Set();
@@ -629,6 +647,10 @@ async function loadRobloxStats() {
 
 /* 两段各自的缓存与页码：切段 / 翻页只重画，不重新发请求（点「🔄 刷新」才重拉） */
 let invalidPendingCache = [];
+/* 歌曲主数据索引：id → { name, category }。
+   为什么后台要留一份：老的信息出错上报里没有「原值」，只能拿歌曲当前值来补对比；
+   新上报自带 infoDiff，优先用上报里的原值。D1 的新歌覆盖主数据同 ID 条目。 */
+let adminSongIndex = new Map();
 /* 两段各自的缓存与页码 */
 let invalidRemovedCache = [];
 let invalidPendingPage = 1;
@@ -715,6 +737,8 @@ async function loadInvalid() {
           infoCount: Number(it && it.infoCount) || 0,
           invalidCount: Number(it && it.invalidCount) || 0,
           note: String((it && it.note) || ''),
+          /* ✏️ 信息出错：玩家提交时带上的「原来 → 现在」与整组 ID（老上报没有，后台按库内数据推算） */
+          infoDiff: (it && it.infoDiff) || null,
           firstAt: (it && it.firstAt) || '',
           lastAt: (it && it.lastAt) || ''
         })).filter(it => it.id);
@@ -863,8 +887,74 @@ function renderInvalidPending() {
 /* ②.5 ✏️ 信息出错管理（跟「🚫 无效音乐ID管理」并列的第二个子面板）
    ------------------------------------------------------------
    数据来源跟待处理同一份缓存（invalidPendingCache），这里只画 infoCount > 0 的；
-   每行把**玩家改好的歌名 / 分类**和说明摆出来，管理员照着改完点「✏️ 修改信息」保存就收工
-   （保存会顺带把这条标成已审核）；不想改信息、只想处理掉这条，就点「✅ 标记已审核」。 */
+   玩家改的是**一整组同名 ID**，所以每行要回答三件事：
+     ① 改了歌名还是分类（两个独立的徽标）；
+     ② 原来是什么、现在是什么（前后对比）；
+     ③ 这一组一共有几个 ID（保存时整组生效）。
+   新上报的 infoDiff 是玩家提交时一起带上来的原值，最准；
+   老上报（这一列上线前）没有原值，用 adminSongIndex 里的库内数据推算，并标注出来。 */
+function getInfoDiffView(item) {
+  const ids = [];
+  const rawIds = item && item.infoDiff && Array.isArray(item.infoDiff.ids) ? item.infoDiff.ids : [];
+  rawIds.forEach(v => {
+    const id = String(v || '').trim();
+    if (id && !ids.includes(id)) ids.push(id);
+  });
+  if (ids.length === 0 && item && item.id) ids.push(String(item.id));
+
+  const diff = (item && item.infoDiff) || {};
+  let name = diff.name && diff.name.from && diff.name.to && diff.name.from !== diff.name.to
+    ? { from: String(diff.name.from), to: String(diff.name.to) }
+    : null;
+  let category = diff.category && diff.category.from && diff.category.to && diff.category.from !== diff.category.to
+    ? { from: String(diff.category.from), to: String(diff.category.to) }
+    : null;
+
+  /* 老上报没有 infoDiff：只能退回库内当前值来推算。
+     这不是「猜」——待处理的上报说明这条信息还没被后台改过，库里的值就是原值。 */
+  let derived = false;
+  if (!item.infoDiff) {
+    const current = adminSongIndex.get(String(item.id || ''));
+    if (current) {
+      if (!name && current.name && item.name && current.name !== item.name) {
+        name = { from: current.name, to: String(item.name) };
+      }
+      if (!category && current.category && item.category && current.category !== item.category) {
+        category = { from: current.category, to: String(item.category) };
+      }
+      derived = !!(name || category);
+    }
+  }
+
+  return { ids, name, category, derived, fromReport: !!item.infoDiff };
+}
+
+function buildInfoDiffHtml(item) {
+  const view = getInfoDiffView(item);
+  const changed = [];
+  if (view.name) changed.push('<span class="diff-tag">歌名</span>');
+  if (view.category) changed.push('<span class="diff-tag">分类</span>');
+
+  const row = (key, pair) => `
+    <div class="diff-row">
+      <span class="diff-key">${key}</span>
+      <span class="diff-from" title="原来的值">${escapeHtml(pair.from)}</span>
+      <span class="diff-arrow" aria-hidden="true">→</span>
+      <span class="diff-to" title="玩家改成的值">${escapeHtml(pair.to)}</span>
+    </div>`;
+
+  return `
+    <div class="info-diff">
+      <div class="diff-head">
+        <span class="diff-verdict">${changed.length ? '本次修改 ' + changed.join('') : '<span class="diff-tag none">只写了说明</span>'}</span>
+        <span class="diff-count" title="这一组同名 ID 会一起修改">整组 ${view.ids.length} 个 ID</span>
+        ${view.derived ? '<span class="diff-derived" title="这条上报发生在记录原值之前，原值按库内数据推算">原值按库内数据</span>' : ''}
+      </div>
+      ${view.name ? row('歌名', view.name) : ''}
+      ${view.category ? row('分类', view.category) : ''}
+    </div>`;
+}
+
 function renderInvalidInfo() {
   const container = document.getElementById('invalidInfoList');
   const pager = document.getElementById('invalidInfoPager');
@@ -911,25 +1001,21 @@ function renderInvalidInfo() {
         <span>
           <span class="type-tag">${escapeHtml(item.category)}</span>
           <span class="type-tag gold">✏️ 信息出错 ${item.infoCount} 条</span>
-          <!-- 2026-10-24：三态统一 —— 这一栏也是「待审核」 -->
+          <!-- 三态统一：这一栏也是「待审核」 -->
           <span class="type-tag gold" title="还没处理，对应反馈结果「待审核」">⏳ 待审核</span>
           ${item.invalidCount > 0 ? '<span class="type-tag red">🚫 另有 ' + item.invalidCount + ' 条无效上报</span>' : ''}
         </span>
       </div>
-      ${item.note ? '<div class="message">✏️ 玩家说明：' + escapeHtml(item.note) + '</div>' : '<div class="message">（玩家没写说明，只改了歌名 / 分类）</div>'}
+      ${buildInfoDiffHtml(item)}
+      ${item.note ? '<div class="message">✏️ 玩家说明：' + escapeHtml(item.note) + '</div>' : ''}
       <div class="meta">
         🆔 <span class="invalid-id">${escapeHtml(item.id)}</span>${adminIdActions(item.id)}
         ${item.lastAt ? ' · <span title="北京时间">🕒 最近上报 ' + escapeHtml(adminTime(item.lastAt)) + '</span>' : ''}
       </div>
       <div class="actions">
-        <!-- 2026-10-17 站主反馈：「信息出错」这一类里只给「下架 / 删记录」两颗按钮不对 ——
-             玩家报的是「歌名 / 分类不对」，后台该给的提示是**修改信息**，不是加入隔离区。
-             所以这里补一颗「✏️ 修改信息」，它排在最前面（点击后能直接改歌名 / 分类并生效）。 -->
+        <!-- 玩家报的是「歌名 / 分类不对」，主操作是直接改信息；保存后整组同名 ID 一起生效。 -->
         <button class="btn-info-edit" data-id="${escapeHtml(item.id)}" data-name="${escapeHtml(item.name || '')}" data-category="${escapeHtml(item.category || '')}" data-note="${escapeHtml(item.note || '')}">✏️ 修改信息</button>
-        <!-- 2026-10-18 站主要求：这一栏不该有「🚫 确认无效并下架」——
-             「信息出错」只管「歌名/分类写错了」，「ID 放不出声」去「🚫 待处理上报」那一栏。
-             【回退办法】在「❌ 无效反馈」那行前面补回一颗 btn-invalid-remove 按钮，
-             并在 renderInvalidInfo 末尾补回 .btn-invalid-remove 的 click 绑定。 -->
+        <!-- 这一栏不提供「确认无效并下架」：信息出错只管歌名/分类，ID 放不出声去「🚫 待处理上报」。 -->
         <button class="btn-invalid-delete" data-id="${escapeHtml(item.id)}" title="这条上报不作数：信息其实没问题，是用户瞎报">❌ 无效反馈</button>
       </div>
     `;
@@ -937,12 +1023,17 @@ function renderInvalidInfo() {
   });
 
   container.querySelectorAll('.btn-info-edit').forEach(btn => {
-    btn.addEventListener('click', () => openInfoEditModal({
-      id: btn.dataset.id,
-      name: btn.dataset.name || '',
-      category: btn.dataset.category || '',
-      note: btn.dataset.note || ''
-    }));
+    btn.addEventListener('click', () => {
+      /* 从缓存里取整条：infoDiff / 整组 ID 都在里面，不能只靠 data-* 属性传（JSON 塞属性容易坏）。 */
+      const cached = invalidPendingCache.find(it => String(it.id) === String(btn.dataset.id));
+      openInfoEditModal({
+        id: btn.dataset.id,
+        name: (cached && cached.name) || btn.dataset.name || '',
+        category: (cached && cached.category) || btn.dataset.category || '',
+        note: (cached && cached.note) || btn.dataset.note || '',
+        infoDiff: (cached && cached.infoDiff) || null
+      });
+    });
   });
   /* 这一栏的「❌ 无效反馈」只处理 type='info'，别误伤同 ID 的无效上报。 */
   container.querySelectorAll('.btn-invalid-delete').forEach(btn => {
@@ -1056,7 +1147,7 @@ function updateInvalidPickInfo() {
    renderInvalidInfo 里那颗 .btn-info-edit 按钮与它的绑定，即回到原状。
    ============================================================ */
 
-/* 打开「修改信息」弹窗。data = { id, name, category, note } */
+/* 打开「修改信息」弹窗。data = { id, name, category, note, infoDiff } */
 function openInfoEditModal(data) {
   const d = data || {};
   const modal = document.getElementById('infoEditModal');
@@ -1066,13 +1157,47 @@ function openInfoEditModal(data) {
   const nameEl = document.getElementById('infoEditName');
   const catEl = document.getElementById('infoEditCategory');
   const noteEl = document.getElementById('infoEditNote');
+  const diffEl = document.getElementById('infoEditDiff');
 
+  /* 整组 ID：玩家改的是一整组同名 ID，保存时也整组生效（不再只改主 ID 把一组拆散）。 */
+  const view = getInfoDiffView({
+    id: d.id,
+    name: d.name,
+    category: d.category,
+    infoDiff: d.infoDiff
+  });
+  const groupIds = view.ids.slice();
   modal.dataset.id = String(d.id || '');
-  if (idEl) idEl.textContent = String(d.id || '—');
+  modal.dataset.groupIds = JSON.stringify(groupIds);
+
+  if (idEl) {
+    idEl.textContent = groupIds.length > 1
+      ? String(d.id || '—') + '（整组 ' + groupIds.length + ' 个 ID）'
+      : String(d.id || '—');
+  }
   /* 预填玩家改好的值；玩家没填就退回他自己上报时带的原值 */
-  if (nameEl) nameEl.value = String(d.name || '');
-  if (catEl) catEl.value = normalizeSongCategory(d.category);
+  if (nameEl) nameEl.value = String((view.name && view.name.to) || d.name || '');
+  if (catEl) catEl.value = normalizeSongCategory((view.category && view.category.to) || d.category || '');
   if (noteEl) noteEl.textContent = String(d.note || '（玩家没写说明）');
+
+  /* 弹窗里也保留一份「原来 → 现在」，改之前先看清玩家到底报了什么。 */
+  if (diffEl) {
+    const rows = [];
+    if (view.name) {
+      rows.push('<div class="diff-row"><span class="diff-key">歌名</span>' +
+        '<span class="diff-from">' + escapeHtml(view.name.from) + '</span>' +
+        '<span class="diff-arrow">→</span>' +
+        '<span class="diff-to">' + escapeHtml(view.name.to) + '</span></div>');
+    }
+    if (view.category) {
+      rows.push('<div class="diff-row"><span class="diff-key">分类</span>' +
+        '<span class="diff-from">' + escapeHtml(view.category.from) + '</span>' +
+        '<span class="diff-arrow">→</span>' +
+        '<span class="diff-to">' + escapeHtml(view.category.to) + '</span></div>');
+    }
+    diffEl.innerHTML = rows.join('');
+    diffEl.hidden = rows.length === 0;
+  }
 
   const statusEl = document.getElementById('infoEditStatus');
   if (statusEl) { statusEl.textContent = ''; statusEl.className = 'import-status'; }
@@ -1084,13 +1209,22 @@ function openInfoEditModal(data) {
   if (nameEl) setTimeout(() => nameEl.focus(), 80);
 }
 
-/* 「✅ 保存并生效」：先写 D1，再把这条上报清掉（清掉时后端会给上报者写通知） */
+/* 「✅ 保存并生效」：先写 D1，再把这条上报清掉（清掉时后端会给上报者写通知）。
+   玩家报的是一整组同名 ID → 这里也整组写，避免只改主 ID 把一组拆散。 */
 async function handleInfoEdit() {
   const modal = document.getElementById('infoEditModal');
   if (!modal) return;
 
   const id = String(modal.dataset.id || '').trim();
   if (!id) { showToast('没拿到 ID，请关掉重新点一次'); return; }
+
+  /* 整组 ID：老弹窗 / 老数据没有 groupIds 时退回只改主 ID。 */
+  let groupIds = [];
+  try { groupIds = JSON.parse(modal.dataset.groupIds || '[]'); } catch (e) { groupIds = []; }
+  groupIds = (Array.isArray(groupIds) ? groupIds : [])
+    .map(v => String(v || '').trim())
+    .filter(Boolean);
+  if (groupIds.length === 0) groupIds.push(id);
 
   const nameEl = document.getElementById('infoEditName');
   const catEl = document.getElementById('infoEditCategory');
@@ -1104,33 +1238,43 @@ async function handleInfoEdit() {
   const name = ((nameEl || {}).value || '').trim();
   const category = normalizeSongCategory((catEl || {}).value);
 
-  if (!name) { setStatus('⚠️ 歌名不能为空（空着就不知道该叫什么了）', 'err'); return; }
+  if (!name) { setStatus('⚠️ 歌名不能为空', 'err'); return; }
   if (name.length > 100) { setStatus('⚠️ 歌名最多 100 个字', 'err'); return; }
 
   const okBtn = document.getElementById('confirmInfoEdit');
   if (okBtn) { okBtn.disabled = true; okBtn.textContent = '保存中…'; }
 
-  const saved = await addSongToServer({ musicId: id, name, category });
-  if (!saved || saved.ok !== true) {
+  /* 逐个 upsert；全成功才算完成（部分失败时保留弹窗，重试是幂等的）。 */
+  const results = await Promise.all(groupIds.map(async musicId => {
+    try {
+      const res = await addSongToServer({ musicId, name, category });
+      return { id: musicId, ok: !!res && res.ok === true, res };
+    } catch (err) {
+      return { id: musicId, ok: false, res: null };
+    }
+  }));
+  const failed = results.filter(r => !r.ok);
+
+  if (failed.length > 0) {
     if (okBtn) { okBtn.disabled = false; okBtn.textContent = '✅ 保存并生效'; }
-    setStatus('⚠️ 保存失败：' + ((saved && saved.error) || '网络异常') +
-      '（上报记录没有动，可以重试）', 'err');
+    setStatus('⚠️ ' + failed.length + ' / ' + groupIds.length + ' 个 ID 保存失败：' +
+      ((failed[0].res && failed[0].res.error) || '网络异常') + '（可以重试）', 'err');
     return;
   }
 
   /* 修改信息成功 = 反馈属实 → 上报者隔离区显示「✅ 反馈成功」。
-       所以这里调 fix-info（新状态 fixed），不再用 delete-records（那个表示「无效反馈」）。
-       【回退办法】把 'fix-info' 改回 'delete-records'（会显示成「无效反馈」，是旧错误行为）。 */
+       所以这里调 fix-info（新状态 fixed），不再用 delete-records（那个表示「无效反馈」）。 */
   try {
     await handleInvalidAction([id], 'fix-info');
   } catch (err) { /* handleInvalidAction 自己会提示失败；保存本身已经成功 */ }
 
   closeModal('infoEditModal');
   /* 这个 ID 如果在隔离区，保存了也不会在宝库页显示，得说一声。 */
-  if (saved.quarantined) {
-    showToast('✅ 已保存，但该 ID 处在隔离区（已被下架），宝库页不会显示；要恢复请去「✅ 已下架」点「🔓 恢复上架」');
+  const quarantined = results.some(r => r.res && r.res.quarantined);
+  if (quarantined) {
+    showToast('✅ 已保存，但这些 ID 在隔离区，宝库页不会显示');
   } else {
-    showToast('✅ 已保存：' + name + '（' + category + '）· 上报者会看到「反馈成功」');
+    showToast('✅ 已保存 ' + groupIds.length + ' 个 ID：' + name + '（' + category + '）');
   }
   /* D1 歌曲列表和统计都变了，一起刷新 */
   loadSongs();

@@ -175,8 +175,29 @@
       0%, 100% { transform: translate3d(0, 0, 0); }
       50%      { transform: translate3d(-2%, 3%, 0); }
     }
+    /* 纸面层：极轻的横向纤维 + 四周压暗（暗角），让页面像一张摊开的宣纸。
+       全部走 --ink-rgb 令牌，浅色是墨纹、深色是宣纸白纹，两套主题都不用另写色值。 */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(120% 92% at 50% 0%, transparent 52%, rgba(var(--ink-rgb), 0.05) 100%),
+        repeating-linear-gradient(0deg, rgba(var(--ink-rgb), 0.018) 0 1px, transparent 1px 6px);
+    }
+    html.lite body::after { background: radial-gradient(120% 92% at 50% 0%, transparent 52%, rgba(var(--ink-rgb), 0.05) 100%); }
 
-    .mist { font-size: 2.8rem; margin-bottom: 4px; animation: floatY 4s ease-in-out infinite; }
+    .mist {
+      font-family: var(--serif);
+      font-size: 2.1rem;
+      line-height: 1;
+      color: var(--text);
+      opacity: 0.5;
+      margin-bottom: 8px;
+      animation: floatY 4s ease-in-out infinite;
+    }
     /* 404 大字：墨 → 朱砂 → 金（印章感）。三档都取深色令牌，
        保证大字在宣纸底上也够清楚；深色主题自动变亮。
        【回退办法】把渐变三色改回 var(--primary), var(--accent) 45%, var(--gold)。 */
@@ -189,6 +210,8 @@
       -webkit-background-clip: text;
       background-clip: text;
       -webkit-text-fill-color: transparent;
+      /* 渐变字下方一点朱砂气团，让大字"浮"在纸面上（不是描边） */
+      filter: drop-shadow(0 10px 24px rgba(var(--accent-rgb), 0.16));
       animation: titleIn 0.8s var(--ease-bounce) backwards;
       margin-bottom: 6px;
     }
@@ -202,8 +225,9 @@
     .desc {
       color: var(--text);
       font-size: 0.95rem;
-      max-width: 460px;
-      margin-bottom: 28px;
+      line-height: 1.95;
+      max-width: 480px;
+      margin-bottom: 30px;
       animation: fadeInUp 0.6s var(--ease-out) 0.28s backwards;
     }
     .actions {
@@ -235,15 +259,19 @@
     .btn-primary {
       background: linear-gradient(135deg, var(--primary-btn-a), var(--primary-btn-b));
       color: var(--text-on-accent);
-      box-shadow: 0 6px 16px rgba(var(--accent-rgb), 0.30);
+      box-shadow: 0 6px 16px rgba(var(--accent-rgb), 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.16);
     }
-    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(var(--accent-rgb), 0.40); }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(var(--accent-rgb), 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.20); }
     .btn-secondary {
       background: transparent;
       color: var(--text);
       border: 2px solid var(--border);
     }
     .btn-secondary:hover { border-color: var(--primary); color: var(--primary-ink); transform: translateY(-1px); }
+    /* 键盘聚焦要看得见（本页不加载 common.js，默认环不够明显） */
+    .btn:focus-visible,
+    .theme-toggle:focus-visible,
+    .ms-opts button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 
     .hint {
       margin-top: 30px;
@@ -337,6 +365,20 @@
     }
     .ms-opts button.is-on { background: var(--primary); color: var(--bg); border-color: transparent; }
 
+    /* ---------- 窄屏：按钮不挤、齿轮不压字 ---------- */
+    @media (max-width: 480px) {
+      body { padding: 34px 16px 46px; }
+      .theme-toggle { top: 12px; right: 12px; }
+      .mini-set { top: 58px; right: 12px; width: 180px; }
+      .actions { gap: 10px; width: 100%; max-width: 360px; }
+      .actions .btn { flex: 1 1 auto; }
+      .hint { margin-top: 26px; }
+    }
+    @media (max-width: 360px) {
+      .ch-line { letter-spacing: 0.18em; }
+      .actions .btn { width: 100%; }
+    }
+
     @keyframes titleIn {
       0%   { opacity: 0; transform: scale(0.7) translateY(-14px); }
       100% { opacity: 1; transform: scale(1) translateY(0); }
@@ -383,7 +425,7 @@
     </div>
   </div>
 
-  <span class="mist" aria-hidden="true">🌫️</span>
+  <span class="mist" aria-hidden="true">雾</span>
   <p class="ch-line"><span class="ch-seal" aria-hidden="true">外</span>迷途</p>
   <div class="err-code">404</div>
   <h1>这片雾里没有你要找的页面</h1>

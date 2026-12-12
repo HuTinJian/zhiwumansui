@@ -12,6 +12,28 @@ const STATUSES = ['pending', 'all'];
 const DEFAULT_LIMIT = 500;
 const MAX_LIMIT = 2000;
 
+/* info_diff 是上报接口写入的一列 JSON：{ name:{from,to}, category:{from,to}, ids:[] }。
+   读出来只保留认识的字段，别把坏数据原样交给后台 innerHTML。 */
+function parseInfoDiff(raw) {
+  if (!raw) return null;
+  let data;
+  try { data = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { return null; }
+  if (!data || typeof data !== 'object') return null;
+
+  const out = {};
+  for (const key of ['name', 'category']) {
+    const pair = data[key];
+    if (!pair || typeof pair !== 'object') continue;
+    const from = String(pair.from || '').slice(0, 100);
+    const to = String(pair.to || '').slice(0, 100);
+    if (from && to && from !== to) out[key] = { from, to };
+  }
+  if (Array.isArray(data.ids)) {
+    out.ids = data.ids.map(v => String(v || '')).filter(Boolean).slice(0, 60);
+  }
+  return (out.name || out.category || out.ids) ? out : null;
+}
+
 export async function onRequestGet(context) {
   const { request, env } = context;
 
@@ -57,7 +79,11 @@ export async function onRequestGet(context) {
                   ORDER BY r2.id DESC LIMIT 1) AS latest_type,
                 (SELECT r2.note FROM invalid_reports r2
                   WHERE r2.music_id = r1.music_id AND r2.status = r1.status AND r2.note IS NOT NULL
-                  ORDER BY r2.id DESC LIMIT 1) AS latest_note
+                  ORDER BY r2.id DESC LIMIT 1) AS latest_note,
+                (SELECT r2.info_diff FROM invalid_reports r2
+                  WHERE r2.music_id = r1.music_id AND r2.status = r1.status
+                    AND r2.type = 'info' AND r2.info_diff IS NOT NULL
+                  ORDER BY r2.id DESC LIMIT 1) AS latest_info_diff
          FROM invalid_reports r1
          WHERE r1.status = ?
          GROUP BY r1.music_id
@@ -68,10 +94,21 @@ export async function onRequestGet(context) {
       for (const row of (result.results || [])) {
         const infoCount = Number(row.info_count) || 0;
         const total = Number(row.report_count) || 0;
+        const infoDiff = parseInfoDiff(row.latest_info_diff);
+        /* 只改分类的反馈没有新歌名、只改歌名的没有新分类 ——
+           显示名优先用「玩家改好的值」，没有就退回他填的原值 / 上报里带的旧值。 */
+        const displayName = row.latest_name ||
+          (infoDiff && infoDiff.name && infoDiff.name.to) ||
+          (infoDiff && infoDiff.name && infoDiff.name.from) ||
+          '未知歌名';
+        const displayCategory = row.latest_category ||
+          (infoDiff && infoDiff.category && infoDiff.category.to) ||
+          (infoDiff && infoDiff.category && infoDiff.category.from) ||
+          '未分类';
         rows.push({
           musicId: String(row.music_id),
-          name: row.latest_name || '未知歌名',
-          category: row.latest_category || '未分类',
+          name: displayName,
+          category: displayCategory,
           count: total,
           status: s,
           /* 一条 ID 可能同时被报「无效」和「信息出错」——
@@ -80,6 +117,9 @@ export async function onRequestGet(context) {
           infoCount,
           invalidCount: total - infoCount,
           note: row.latest_note || '',
+          /* 玩家到底改了歌名还是分类、原来是什么 —— 后台按这个画前后对比。
+             老上报没有这一列时是 null，后台会退回用歌曲主数据推算。 */
+          infoDiff,
           /* 带时区的 UTC ISO（…Z）：后台按北京时间显示，见 js/common.js 的 formatBeijingTime */
           firstAt: toUtcIso(row.first_at),
           lastAt: toUtcIso(row.last_at)

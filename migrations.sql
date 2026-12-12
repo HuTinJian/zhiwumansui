@@ -203,3 +203,14 @@ CREATE TABLE IF NOT EXISTS feature_suggestions (
 
 CREATE INDEX IF NOT EXISTS idx_feature_suggest_status ON feature_suggestions(status, id);
 CREATE INDEX IF NOT EXISTS idx_feature_suggest_created ON feature_suggestions(created_at);
+
+
+-- ---------- 第 9 组：信息出错记下「原来 → 现在」（2026-12-12） ----------
+-- 玩家报的是一整组同名 ID，后台以前只能看到玩家提交的新歌名 / 新分类，
+-- 看不出他改的是歌名还是分类，也看不到改之前是什么。
+-- 这一列存 JSON：{ name:{from,to}, category:{from,to}, ids:['...'] }
+-- （只放真正改了的字段；ids = 这一组涉及的 ID）
+-- ⚠️ 重复执行会报 duplicate column name: info_diff —— 说明已经加过，跳过即可。
+-- 【回退办法】旧代码不读这一列，删不删都不影响上报；
+--   真要删：ALTER TABLE invalid_reports DROP COLUMN info_diff;
+ALTER TABLE invalid_reports ADD COLUMN info_diff TEXT;

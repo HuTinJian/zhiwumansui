@@ -55,8 +55,33 @@
     /* ========== Hero ========== */
     .hero {
       position: relative;
+      isolation: isolate;
       text-align: center;
       padding: 72px 0 54px;
+    }
+    /* 背景一枚极淡的「穗」字水印：只描边不上色，像宣纸上压出的暗纹。
+       不挡内容（z-index:-1 且在 isolation 内），手机缩小一档。 */
+    .hero::before {
+      content: '穗';
+      position: absolute;
+      right: 3%;
+      top: 2%;
+      z-index: -1;
+      font-family: var(--serif);
+      font-size: clamp(180px, 26vw, 330px);
+      font-weight: 700;
+      line-height: 1;
+      color: transparent;
+      -webkit-text-stroke: 1px rgba(var(--gold-rgb), 0.16);
+      opacity: 0.9;
+      pointer-events: none;
+      user-select: none;
+    }
+    [data-theme="dark"] .hero::before {
+      -webkit-text-stroke-color: rgba(var(--gold-rgb), 0.18);
+    }
+    @media (max-width: 600px) {
+      .hero::before { font-size: 150px; right: -8px; top: 18px; opacity: 0.7; }
     }
 
     .hero-eyebrow {
@@ -241,10 +266,11 @@
       display: block;
       width: 108px;
       height: auto;
-      padding: 3px;
-      background: #fff;
+      padding: 4px;
+      /* 二维码必须浅底才扫得出；用暖白令牌，深色下也不会是一块刺眼的纯白 */
+      background: var(--text-on-accent);
       border: 1px solid var(--border);
-      border-radius: 0;
+      border-radius: 6px;
     }
     .qq-side-no {
       font-size: 0.72rem;
@@ -304,9 +330,9 @@
       height: auto;
       margin: 0 auto;
       padding: 6px;
-      background: #fff;
+      background: var(--text-on-accent);
       border: 1px solid var(--border);
-      border-radius: 0;
+      border-radius: 8px;
     }
     .qq-modal .qq-modal-no {
       margin: 12px 0 16px;
@@ -523,20 +549,21 @@
       gap: 5px;
       padding: 6px 13px;
       border-radius: var(--radius-pill);
-      /* 墨色小印：固定深墨，两种主题都配奶白字 */
-      background: linear-gradient(135deg, #2C2721, #17130F);
-      color: var(--text-on-accent);
+      /* 墨色小印：改用主题令牌。深色主题下会自动变成「月白底 + 墨字」，
+         不会像固定深墨那样和深色卡片糊成一片。 */
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: var(--bg);
       font-weight: 800;
       font-size: 0.78rem;
       text-decoration: none;
       white-space: nowrap;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+      box-shadow: var(--shadow-sm);
       transition: transform 0.25s var(--ease-bounce), box-shadow var(--dur) var(--ease-soft);
     }
     .bili-follow-btn:hover {
       transform: translateY(-1px);
-      box-shadow: 0 7px 18px rgba(var(--accent-rgb), 0.42);
-      color: var(--text-on-accent);
+      box-shadow: var(--shadow-hover);
+      color: var(--bg);
     }
     .bili-follow-btn:active { transform: scale(0.98); }
     @media (max-width: 600px) {
@@ -826,7 +853,6 @@
     <!-- 内容卡片 -->
     <div class="section-head reveal" id="explore">
       <h2>🧭 开始探索</h2>
-      <span class="hint">点开卡片就能进去</span>
     </div>
 
     <div class="content-grid" id="contentGrid">
@@ -949,9 +975,9 @@
        aria-labelledby="sponsorEntryTitle" aria-hidden="true">
     <div class="modal-content sponsor-modal">
       <h2 id="sponsorEntryTitle">☕ 请我喝一杯</h2>
-      <p class="sponsor-modal-sub">这个站是业余时间一个人做的，AI 调用费都是自己掏的。赞助走爱发电，钱不经过本站。</p>
+      <p class="sponsor-modal-sub">这个站是业余时间一个人做的，AI 调用费都是自己掏的。赞助走爱发电。</p>
       <div class="sponsor-benefits">
-        <p class="sponsor-benefits-t">所有赞助者（不分金额大小）都会得到：</p>
+        <p class="sponsor-benefits-t">赞助权益</p>
         <ul>
           <li>· 加入感谢名单，公开鸣谢</li>
           <li>· 加入专属社区</li>
@@ -978,18 +1004,18 @@
       <span class="qq-side-head"><span aria-hidden="true">🐧</span> QQ 群</span>
       <img class="qq-side-qr" src="images/qq-group-zmist.jpg" alt="ZhiMist QQ 群二维码" width="520" height="592" loading="lazy" decoding="async">
       <span class="qq-side-no">群号 1125311966</span>
-      <span class="qq-side-hint">点开看大图 →</span>
+      <span class="qq-side-hint">查看大图 →</span>
     </button>
   </div>
 
   <div class="modal" id="qqGroupModal" role="dialog" aria-modal="true" aria-labelledby="qqGroupTitle">
     <div class="modal-content qq-modal">
       <h2 id="qqGroupTitle">🐧 ZhiMist QQ 群</h2>
-      <p class="qq-modal-sub">加歌、报 BUG、提意见都可以在群里说；我周末统一处理。</p>
+      <p class="qq-modal-sub">加歌、报 BUG、提意见都可以在群里说。</p>
       <a class="qq-modal-img" href="images/qq-group-zmist.jpg" target="_blank" rel="noopener noreferrer">
         <img src="images/qq-group-zmist.jpg" alt="ZhiMist QQ 群二维码（群号 1125311966）" width="520" height="592" decoding="async">
       </a>
-      <p class="qq-modal-no">群号 <b>1125311966</b> · 手机可长按识别</p>
+      <p class="qq-modal-no">群号 <b>1125311966</b></p>
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" onclick="closeModal('qqGroupModal')">关闭</button>
       </div>
