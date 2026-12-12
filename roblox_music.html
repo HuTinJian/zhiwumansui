@@ -232,19 +232,6 @@
       outline-offset: 1px;
       border-color: var(--gold);
     }
-    .cat-trigger-icon {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 26px;
-      height: 26px;
-      flex: 0 0 26px;
-      border-radius: 8px;
-      background: rgba(var(--gold-rgb), 0.14);
-      color: var(--gold-ink);
-      font-size: 0.86rem;
-      line-height: 1;
-    }
     .cat-trigger-value {
       flex: 1 1 auto;
       min-width: 0;
@@ -307,7 +294,6 @@
       transition: transform var(--dur-fast) var(--ease-bounce), border-color var(--dur) var(--ease-soft),
                   background var(--dur) var(--ease-soft), color var(--dur) var(--ease-soft);
     }
-    .cat-chip .cat-chip-icon { font-size: 0.9rem; line-height: 1; }
     .cat-chip .cat-chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .cat-chip:hover { border-color: var(--gold); background: var(--gold-bg); color: var(--gold-ink); }
     .cat-chip:focus-visible { outline: 2px solid rgba(var(--gold-rgb), 0.55); outline-offset: 1px; }
@@ -819,19 +805,19 @@
       align-items: center;
       gap: 4px;
     }
-    .id-actions .btn-fav {
+    .id-row .btn-fav {
       background: transparent;
       color: var(--text);
       font-size: 1rem;
       padding: 4px 8px;
     }
-    .id-actions .btn-fav:hover {
+    .id-row .btn-fav:hover {
       color: var(--gold-ink);
       /* 淡金叠色用 --gold-rgb，深浅主题自动跟随。 */
       background: rgba(var(--gold-rgb), 0.12);
     }
-    .id-actions .btn-fav:active { transform: scale(0.85); }
-    .id-actions .btn-fav.active { color: var(--gold-ink); }
+    .id-row .btn-fav:active { transform: scale(0.85); }
+    .id-row .btn-fav.active { color: var(--gold-ink); }
     .id-actions .btn-copy {
       /* 文字用 --bg（永远跟 --primary 反差），深色下不会白压白 */
       background: var(--primary); color: var(--bg);
@@ -852,6 +838,18 @@
       transform: scale(1.06) rotate(2deg);
     }
     .id-actions .btn-play:active { transform: scale(0.9); }
+    /* 单个 ID 的「✏️ 信息」：只改这一条 ID 的歌名 / 分类，后台保存时也只会写这一条。金色描边，和整组入口区分。 */
+    .id-actions .btn-info-single {
+      background: transparent;
+      color: var(--gold-ink);
+      border: 1px solid rgba(var(--gold-rgb), 0.55);
+      font-size: 0.7rem;
+      padding: 4px 9px;
+    }
+    .id-actions .btn-info-single:hover {
+      background: rgba(var(--gold-rgb), 0.14);
+      border-color: var(--gold);
+    }
     /* 「复制」后面那颗小一号的「🚫 无效处理」：字号 / 内边距都压一档，主次仍让「复制」当主角；已上报的行整条变灰、按钮换成「↩️ 撤销」，看得见也点得回来。 */
     .id-actions .btn-invalid {
       background: transparent;
@@ -2199,7 +2197,6 @@
           <div class="cat-picker" id="infoErrCategoryPicker">
             <button type="button" class="cat-trigger" id="infoErrCategoryTrigger"
                     aria-haspopup="listbox" aria-expanded="false" aria-controls="infoErrCategoryPanel">
-              <span class="cat-trigger-icon" id="infoErrCategoryIcon" aria-hidden="true">⊘</span>
               <span class="cat-trigger-value" id="infoErrCategoryText">不确定，先留空</span>
               <span class="cat-chev" aria-hidden="true"></span>
             </button>
@@ -2686,7 +2683,7 @@ const AUX_TIMEOUT = 700;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.dataset.cat = cat;
-        btn.textContent = cat;
+        btn.textContent = displayCategoryLabel(cat);
         dom.filterTabs.appendChild(btn);
       });
 
@@ -3067,11 +3064,12 @@ const AUX_TIMEOUT = 700;
         const catStrEsc = escapeHtml(group.categories ? [...group.categories].join(' / ') : '');
         rowsHtml += `
             <div class="id-row${reported ? ' reported' : ''}">
+              <button type="button" class="btn-fav ${isFav ? 'active' : ''}" data-id="${sid}" title="收藏" aria-label="收藏 ${sid}" aria-pressed="${isFav}">${isFav ? '⭐' : '☆'}</button>
               <span class="id-number">${sid}</span>
               <div class="id-actions">
-                <button type="button" class="btn-fav ${isFav ? 'active' : ''}" data-id="${sid}" title="收藏" aria-label="收藏 ${sid}" aria-pressed="${isFav}">${isFav ? '⭐' : '☆'}</button>
                 <button type="button" class="btn-copy" data-id="${sid}" aria-label="复制 ID ${sid}">📋 复制</button>
                 <button type="button" class="btn-play" data-id="${sid}" aria-label="试听 ${sid}">🔗 试听</button>
+                <button type="button" class="btn-info-single" data-id="${sid}" title="只改这个 ID 的歌名 / 分类" aria-label="修改 ID ${sid} 的信息">✏️ 信息</button>
                 <button type="button" class="btn-invalid${reported ? ' reported' : ''}" data-id="${sid}" data-name="${safeName}" data-category="${catStrEsc}" title="${reported ? '撤销无效上报' : '上报无效'}" aria-label="${reported ? '撤销 ID ' + sid + ' 的无效上报' : '上报 ID ' + sid + ' 无效'}" aria-pressed="${reported}">${reported ? '↩️ 撤销' : '🚫 无效处理'}</button>
               </div>
             </div>
@@ -3081,13 +3079,14 @@ const AUX_TIMEOUT = 700;
       const el = document.createElement('div');
       el.className = 'song-group';
       el.dataset.name = group.name;
+      el.dataset.category = catStr;
       el.innerHTML = `
           <div class="group-header">
             <div class="group-name">${nameHtml}</div>
             <div class="group-actions">
               <button type="button" class="btn-info-error" title="信息出错">✏️ 信息出错</button>
             </div>
-            <span class="group-category">${escapeHtml(catStr)}</span>
+            <span class="group-category">${escapeHtml(displayCategoryLabel(catStr))}</span>
           </div>
           ${rowsHtml}
         `;
@@ -3170,10 +3169,23 @@ const AUX_TIMEOUT = 700;
 
       /* 当前歌名 / 分类：优先取渲染时挂在 DOM 上的数据（.group-name 的文本就是歌名） */
       const nameText = (groupEl.dataset.name || '').trim();
-      const catText = (groupEl.querySelector('.group-category') || {}).textContent || '';
+      const catText = (groupEl.dataset.category || '').trim();
 
-      /* 分类可能带前缀图标（「🎬 电子舞曲」这种）—— 只有真的带了「图标 + 空格」才去掉前缀。⚠️ 别写成「去掉第一个空白之前的全部内容」那种正则：分类名本身不带空格时（「电子舞曲」）会连整个名字一起吃掉，预填就空了。正确写法要求图标后面必须有一个空格。 */
-      openInfoErrorModal(ids, nameText, catText.replace(/^[^\s]+\s+/, '').trim(), '');
+      openInfoErrorModal(ids, nameText, catText, '');
+    }
+
+    /* 单个 ID 的「✏️ 信息」：只把这一条 ID 带进弹窗，提交 / 后台保存都只作用于这一条。 */
+    function openInfoErrorSingle(btn) {
+      const sid = String(btn && btn.dataset ? btn.dataset.id : '').trim();
+      if (!sid) { showToast('没拿到 ID'); return; }
+      if (invalidReported.has(sid)) {
+        showToast('🚫 先撤回无效上报');
+        return;
+      }
+      const groupEl = btn.closest ? btn.closest('.song-group') : null;
+      const name = (groupEl && groupEl.dataset.name ? groupEl.dataset.name : '').trim();
+      const category = (groupEl && groupEl.dataset.category ? groupEl.dataset.category : '').trim();
+      openInfoErrorModal([sid], name, category, '');
     }
 
     /* 真正打开「✏️ 信息出错」弹窗的那一步：宝库页那颗「信息出错」和「试听发现 ID 无效」两处都要用，预填值不一样。name / category / note 都只是预填，玩家还能改；ids 是这一组的所有 ID（整组修改，提交时一并带给后台）。 */
@@ -3296,6 +3308,8 @@ const AUX_TIMEOUT = 700;
           return;
         }
         if (btn.classList.contains('btn-copy')) { copyOneId(btn); return; }
+        /* 单个 ID 的信息修改：只报这一条 */
+        if (btn.classList.contains('btn-info-single')) { openInfoErrorSingle(btn); return; }
         /* 没报过就上报，报过了就撤销 */
         if (btn.classList.contains('btn-invalid')) { toggleInvalidReport(btn); return; }
         if (btn.classList.contains('btn-info-error')) { openInfoError(btn); }
@@ -4623,27 +4637,15 @@ const AUX_TIMEOUT = 700;
 
     /* 分类胶囊上的小图标：只做视觉标识，不参与提交值（分类名本身保持原样，
        否则筛选、后台统计、D1 里已存的分类都会对不上）。 */
-    const CATEGORY_ICONS = {
-      '中文流行': '🎤',
-      '英文热门': '🌍',
-      '电子舞曲': '🎛️',
-      '古风国风': '🏮',
-      '搞笑音效': '😂',
-      '剧情情绪': '🎭',
-      '游戏动漫': '🎮',
-      '舒缓治愈': '🌿',
-      '古典器乐': '🎻',
-      '恐怖紧张': '👻',
-      '摇滚金属': '🎸',
-      '嘻哈说唱': '🎙️',
-      '音效素材': '🔔',
-      '影视节日': '🎬',
-      'Phonk/DJ': '🎧',
-      '🧩 玩家提供': '🧩'
-    };
-
-    function categoryIcon(name) {
-      return CATEGORY_ICONS[String(name || '').trim()] || '🎵';
+    /* 分类显示名：去掉前缀表情，只在「玩家提供」前保留一株绿色植物。
+       数据里仍存原分类值（筛选 / 后台 / D1 都不受影响）。 */
+    function displayCategoryLabel(name) {
+      let s = String(name || '').trim();
+      if (!s) return s;
+      s = s.replace(/^[\p{Extended_Pictographic}\u2600-\u27BF]+\s*/u, '');
+      s = s.replace(/🌿\s*玩家提供/g, '玩家提供').replace(/🧩\s*/g, '');
+      if (s.includes('玩家提供')) s = s.replace(/玩家提供/g, '🌿 玩家提供');
+      return s;
     }
 
     /* 当前选中的分类值（空串 = 不确定 / 不修改） */
@@ -4657,7 +4659,6 @@ const AUX_TIMEOUT = 700;
     function setInfoErrCategory(value) {
       const input = document.getElementById('infoErrCategory');
       const textEl = document.getElementById('infoErrCategoryText');
-      const iconEl = document.getElementById('infoErrCategoryIcon');
       const panel = document.getElementById('infoErrCategoryPanel');
       const want = String(value || '').trim();
 
@@ -4666,7 +4667,6 @@ const AUX_TIMEOUT = 700;
         textEl.textContent = want || '不确定，先留空';
         textEl.classList.toggle('is-empty', !want);
       }
-      if (iconEl) iconEl.textContent = want ? categoryIcon(want) : '⊘';
       if (panel) {
         panel.querySelectorAll('.cat-chip').forEach(chip => {
           chip.setAttribute('aria-selected', chip.dataset.value === want ? 'true' : 'false');
@@ -4715,12 +4715,6 @@ const AUX_TIMEOUT = 700;
         chip.setAttribute('role', 'option');
         chip.setAttribute('aria-selected', 'false');
         if (title) chip.title = title;
-
-        const icon = document.createElement('span');
-        icon.className = 'cat-chip-icon';
-        icon.setAttribute('aria-hidden', 'true');
-        icon.textContent = value ? categoryIcon(value) : '⊘';
-        chip.appendChild(icon);
 
         const text = document.createElement('span');
         text.className = 'cat-chip-text';
