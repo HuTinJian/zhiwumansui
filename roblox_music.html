@@ -146,7 +146,7 @@
        靠颜色和阴影本身就已经够醒目了。 */
 
 
-    /* ========== 「📌 问题上报」按钮 + 上报面板：访客上报在这里集中看到（🚫 无效ID / ✏️ 信息出错 两类标签），可单条撤回 / 全部撤回；数据按浏览器匿名身份过滤（GET /api/invalid/mine）。 ========== */
+    /* ========== 「📌 问题上报」按钮 + 上报面板：访客上报在这里集中看到（🚫 无效ID / ✏️ 信息 两类标签），可单条撤回 / 全部撤回；数据按浏览器匿名身份过滤（GET /api/invalid/mine）。 ========== */
     /* 墨色按钮：底 var(--primary)、字 var(--bg)；浅色=墨底宣纸字，深色=月白底墨字，两套主题自动反差，不写死蓝灰渐变。 */
     .btn-mine {
       background: var(--primary);
@@ -179,7 +179,7 @@
     .myrep-tabs { margin: 0 0 12px; }
     .myrep-tabs .seg-tab { font-size: 0.8rem; padding: 6px 14px; }
 
-    /* ✏️ 信息出错 / ➕ 添加歌曲ID 两个弹窗里的表单（同一个样式块） */
+    /* ✏️ 信息 / ➕ 添加歌曲ID 两个弹窗里的表单（同一个样式块） */
     .info-err-form { display: flex; flex-direction: column; gap: 12px; margin: 4px 0 18px; }
     .ie-field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
     .info-err-form label { font-size: 0.8rem; font-weight: 700; color: var(--text); letter-spacing: 0.02em; }
@@ -352,7 +352,7 @@
     .btn-info-confirm:active { transform: scale(0.98); }
     .btn-info-confirm[disabled] { opacity: 0.6; cursor: not-allowed; transform: none; }
 
-    /* 信息出错那一类的徽标（表格里「状态」旁边） */
+    /* 信息那一类的徽标（表格里「状态」旁边） */
     .myrep-type-tag {
       display: inline-block;
       padding: 1px 7px;
@@ -806,18 +806,44 @@
       gap: 4px;
     }
     .id-row .btn-fav {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      flex: 0 0 32px;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: 50%;
       background: transparent;
-      color: var(--text);
-      font-size: 1rem;
-      padding: 4px 8px;
+      color: var(--text-muted);
+      font-family: var(--font);
+      font-size: 1.05rem;
+      line-height: 1;
+      cursor: pointer;
+      transition: color 0.2s var(--ease-soft), background 0.2s var(--ease-soft),
+                  border-color 0.2s var(--ease-soft), transform 0.2s var(--ease-bounce),
+                  box-shadow 0.2s var(--ease-soft);
     }
     .id-row .btn-fav:hover {
       color: var(--gold-ink);
-      /* 淡金叠色用 --gold-rgb，深浅主题自动跟随。 */
-      background: rgba(var(--gold-rgb), 0.12);
+      border-color: rgba(var(--gold-rgb), 0.45);
+      background: rgba(var(--gold-rgb), 0.10);
     }
-    .id-row .btn-fav:active { transform: scale(0.85); }
-    .id-row .btn-fav.active { color: var(--gold-ink); }
+    .id-row .btn-fav:active { transform: scale(0.86); }
+    .id-row .btn-fav.active {
+      color: var(--gold-ink);
+      border-color: rgba(var(--gold-rgb), 0.55);
+      background: rgba(var(--gold-rgb), 0.16);
+      box-shadow: 0 0 0 3px rgba(var(--gold-rgb), 0.10), 0 2px 8px rgba(var(--gold-rgb), 0.18);
+    }
+    /* 点收藏时星星弹一下：只给刚点的那一颗，不在首屏把所有已收藏的星星一起放动画。 */
+    .id-row .btn-fav.just-fav { animation: favPop 0.4s var(--ease-bounce); }
+    @keyframes favPop {
+      0% { transform: scale(0.7) rotate(-18deg); }
+      55% { transform: scale(1.22) rotate(6deg); }
+      100% { transform: scale(1) rotate(0); }
+    }
     .id-actions .btn-copy {
       /* 文字用 --bg（永远跟 --primary 反差），深色下不会白压白 */
       background: var(--primary); color: var(--bg);
@@ -859,7 +885,7 @@
       padding: 4px 9px;
     }
 
-    /* 「✏️ 信息出错」沿用琥珀金这一族（护眼且与其它状态区分）。色值全部用金令牌（--gold / --gold-ink / --gold-rgb）；深色主题的 --gold-ink 本来就是亮金，一套规则够用。 */
+    /* 「✏️ 信息」沿用琥珀金这一族（护眼且与其它状态区分）。色值全部用金令牌（--gold / --gold-ink / --gold-rgb）；深色主题的 --gold-ink 本来就是亮金，一套规则够用。 */
     .group-actions .btn-info-error {
       background: transparent;
       color: var(--gold-ink);
@@ -886,7 +912,7 @@
       border-color: var(--gold);
       background: rgba(var(--gold-rgb), 0.18);
     }
-    /* 「以无效为主」：这一组已报过无效 → 信息出错按钮置灰、点了只提示 */
+    /* 「以无效为主」：这一组已报过无效 → 信息按钮置灰、点了只提示 */
     .group-actions .btn-info-error.blocked {
       opacity: 0.5;
       cursor: not-allowed;
@@ -2080,14 +2106,14 @@
   </div>
 
 
-  <!-- 「📌 问题上报」弹窗分两类：🚫 无效ID 与 ✏️ 信息出错。数据还是 GET /api/invalid/mine（按浏览器匿名身份过滤，只读），撤回走 POST /api/invalid/withdraw。 -->
+  <!-- 「📌 问题上报」弹窗分两类：🚫 无效ID 与 ✏️ 信息。数据还是 GET /api/invalid/mine（按浏览器匿名身份过滤，只读），撤回走 POST /api/invalid/withdraw。 -->
   <div class="modal" id="myReportsModal">
     <div class="modal-content">
       <h2>📌 问题上报</h2>
       <!-- 两类上报的切换：只切这一个弹窗里显示哪一类，不发请求 -->
       <div class="seg-tabs myrep-tabs" id="myRepTypeTabs" role="tablist" aria-label="上报类型">
         <button type="button" class="seg-tab active" data-rtype="invalid" role="tab" aria-selected="true">🚫 无效ID</button>
-        <button type="button" class="seg-tab" data-rtype="info" role="tab" aria-selected="false">✏️ 信息出错</button>
+        <button type="button" class="seg-tab" data-rtype="info" role="tab" aria-selected="false">✏️ 信息</button>
       </div>
       <!-- 两类上报之下再分「待审核 / 成功 / 拒绝」三态：二级筛选，只切显示、不发请求。 -->
       <div class="seg-tabs myrep-tabs myrep-status-tabs" id="myRepStatusTabs" role="tablist" aria-label="审核状态">
@@ -2179,10 +2205,10 @@
     </div>
   </div>
 
-  <!-- ✏️ 信息出错：玩家把歌名 / 分类改成正确的，或写一句说明，点「确定上报」送到后台；上报类型 type='info'，在「📌 问题上报」里归到「✏️ 信息出错」这一类。 -->
+  <!-- ✏️ 信息：玩家把歌名 / 分类改成正确的，或写一句说明，点「确定上报」送到后台；上报类型 type='info'，在「📌 问题上报」里归到「✏️ 信息」这一类。 -->
   <div class="modal" id="infoErrorModal">
     <div class="modal-content">
-      <h2>✏️ 信息出错</h2>
+      <h2>✏️ 信息</h2>
       <p class="ie-ids">涉及的 ID：<b id="infoErrIds">—</b></p>
       <div class="info-err-form">
         <div class="ie-field">
@@ -2533,7 +2559,7 @@ const AUX_TIMEOUT = 700;
     let auxLateApplied = false;
 
     async function loadAuxLists() {
-      /* 热门榜也在这里一起并行拉：主列表要显示热度与排名，若首屏渲染后再单独拉、拉回来再重绘，会重建整个列表 DOM，用户正在点的按钮会被换掉（实测「信息出错」弹窗点不开）。放进这个 Promise.all 就只渲染一次，代价是首屏多等一个并行请求（有 0.7s 超时兜底）。【回退办法】删掉下面这一行 loadHotList() 即可。 */
+      /* 热门榜也在这里一起并行拉：主列表要显示热度与排名，若首屏渲染后再单独拉、拉回来再重绘，会重建整个列表 DOM，用户正在点的按钮会被换掉（实测「信息」弹窗点不开）。放进这个 Promise.all 就只渲染一次，代价是首屏多等一个并行请求（有 0.7s 超时兜底）。【回退办法】删掉下面这一行 loadHotList() 即可。 */
       /* 三个辅助请求已在 <head> 里提前发出（window.__zmAuxPre），这里优先复用；只有在旧缓存页面（没有 __zmAuxPre）时才按老办法现发。热门榜仍走 loadHotList()（内部同样复用 __zmHotPre），保证 hotMap 的正常填充。 */
       /* 两个接口故意带 ?t= 且服务端 no-store：管理员刚下架 / 刚加的歌必须在下次加载就生效（「给 60 秒缓存」的写法已被端到端验收证伪）。静态快照 data/admin_quarantine.json 仍走 CDN 的 5 分钟缓存，与接口结果取并集。 */
       const hotP = loadHotList().catch(() => null);
@@ -3064,7 +3090,7 @@ const AUX_TIMEOUT = 700;
         const catStrEsc = escapeHtml(group.categories ? [...group.categories].join(' / ') : '');
         rowsHtml += `
             <div class="id-row${reported ? ' reported' : ''}">
-              <button type="button" class="btn-fav ${isFav ? 'active' : ''}" data-id="${sid}" title="收藏" aria-label="收藏 ${sid}" aria-pressed="${isFav}">${isFav ? '⭐' : '☆'}</button>
+              <button type="button" class="btn-fav ${isFav ? 'active' : ''}" data-id="${sid}" title="${isFav ? '取消收藏' : '收藏'}" aria-label="${isFav ? '取消收藏 ' : '收藏 '}${sid}" aria-pressed="${isFav}">${isFav ? '★' : '☆'}</button>
               <span class="id-number">${sid}</span>
               <div class="id-actions">
                 <button type="button" class="btn-copy" data-id="${sid}" aria-label="复制 ID ${sid}">📋 复制</button>
@@ -3084,14 +3110,14 @@ const AUX_TIMEOUT = 700;
           <div class="group-header">
             <div class="group-name">${nameHtml}</div>
             <div class="group-actions">
-              <button type="button" class="btn-info-error" title="信息出错">✏️ 信息出错</button>
+              <button type="button" class="btn-info-error" title="信息">✏️ 信息</button>
             </div>
             <span class="group-category">${escapeHtml(displayCategoryLabel(catStr))}</span>
           </div>
           ${rowsHtml}
         `;
 
-      /* 「以无效为主」：这一组里只要有人报过无效，信息出错那颗按钮就先置灰（要用到已经插好的 DOM，所以在这里调，而不是在模板字符串里算） */
+      /* 「以无效为主」：这一组里只要有人报过无效，信息那颗按钮就先置灰（要用到已经插好的 DOM，所以在这里调，而不是在模板字符串里算） */
       syncInfoErrorBtn(el.querySelector('.btn-info-error'));
 
       /* 事件不在这里逐个绑定：
@@ -3118,7 +3144,7 @@ const AUX_TIMEOUT = 700;
       showToast('✅ 已复制 ID ' + id);
     }
 
-    /* 「✏️ 信息出错」：这一组歌的歌名 / 分类直接带进弹窗当预填值（玩家在原文上改，比从空白写省事），ID 列表原样带上（只显示、不提交）—— 弹窗里再决定改什么、写不写说明。 */
+    /* 「✏️ 信息」：这一组歌的歌名 / 分类直接带进弹窗当预填值（玩家在原文上改，比从空白写省事），ID 列表原样带上（只显示、不提交）—— 弹窗里再决定改什么、写不写说明。 */
 
     /* 「以无效为主」：这一组里只要有一个 ID 已经报过无效，这颗按钮就置灰、点了也只提示，并把他送到「📌 问题上报 → 🚫 无效ID」去撤回。 */
     function groupHasInvalidReport(groupEl) {
@@ -3129,7 +3155,7 @@ const AUX_TIMEOUT = 700;
       return ids.some(id => invalidReported.has(String(id)));
     }
 
-    /* 把某一行所在的那一组「✏️ 信息出错」按钮状态同步一下（上报 / 撤回后调用）。
+    /* 把某一行所在的那一组「✏️ 信息」按钮状态同步一下（上报 / 撤回后调用）。
        传 ID 或按钮元素都行。 */
     function syncInfoErrorBtn(target) {
       let groupEl = null;
@@ -3148,7 +3174,7 @@ const AUX_TIMEOUT = 700;
       btn.setAttribute('aria-disabled', blocked ? 'true' : 'false');
       btn.title = blocked
         ? '先撤回无效上报'
-        : '信息出错';
+        : '信息';
     }
 
     function openInfoError(btn) {
@@ -3188,7 +3214,7 @@ const AUX_TIMEOUT = 700;
       openInfoErrorModal([sid], name, category, '');
     }
 
-    /* 真正打开「✏️ 信息出错」弹窗的那一步：宝库页那颗「信息出错」和「试听发现 ID 无效」两处都要用，预填值不一样。name / category / note 都只是预填，玩家还能改；ids 是这一组的所有 ID（整组修改，提交时一并带给后台）。 */
+    /* 真正打开「✏️ 信息」弹窗的那一步：宝库页那颗「信息」和「试听发现 ID 无效」两处都要用，预填值不一样。name / category / note 都只是预填，玩家还能改；ids 是这一组的所有 ID（整组修改，提交时一并带给后台）。 */
     function openInfoErrorModal(ids, name, category, note) {
       const list = (ids || []).map(v => String(v || '').trim()).filter(Boolean);
       if (list.length === 0) { showToast('没拿到 ID，请关掉重新点一次'); return; }
@@ -3241,7 +3267,7 @@ const AUX_TIMEOUT = 700;
       }
 
       /* ============================================================
-         有人把「这个 ID 用不了 / 404」写进「信息出错」：那属于「无效处理」通道，这里要像「输入 1234 那种捣乱 ID」一样弹窗拦住。
+         有人把「这个 ID 用不了 / 404」写进「信息」：那属于「无效处理」通道，这里要像「输入 1234 那种捣乱 ID」一样弹窗拦住。
          ⚠️ 只查「说明」那一栏：歌名里出现「无效」很可能是正常歌名（如《无效恋爱》）。
          【回退办法】把下面这一段（到 if (looksInvalid) {...} 结束）整块删掉即可。
          ============================================================ */
@@ -3256,7 +3282,7 @@ const AUX_TIMEOUT = 700;
       const noteLower = String(note).toLowerCase();
       const looksInvalid = INVALID_WORDS.some(w => noteLower.indexOf(w.toLowerCase()) !== -1);
       if (looksInvalid) {
-        /* 说明里写「取不到音频 / 下架 / 这个 ID 无效」的：这属于「无效处理」，不提交信息出错。
+        /* 说明里写「取不到音频 / 下架 / 这个 ID 无效」的：这属于「无效处理」，不提交信息。
            用一句 toast 拦住即可，不再弹长篇分工说明。 */
         showToast('这条请用「🚫 无效处理」上报');
         return;
@@ -3285,7 +3311,7 @@ const AUX_TIMEOUT = 700;
       /* 「以无效为主」：这个 ID 已经报过无效时，后端会挡下来，这里如实说明，并把「问题上报」面板打开到「🚫 无效ID」那一栏，方便他撤回。 */
       if (res.blocked > 0) {
         closeModal('infoErrorModal');
-        showToast('🚫 这个 ID 你已经报过「无效」了：要先撤回无效上报，才能报「信息出错」');
+        showToast('🚫 这个 ID 你已经报过「无效」了：要先撤回无效上报，才能报「信息」');
         openMyReports('invalid');
         return;
       }
@@ -3425,12 +3451,20 @@ const AUX_TIMEOUT = 700;
         favorites.delete(id);
         btn.classList.remove('active');
         btn.setAttribute('aria-pressed', 'false');
+        btn.title = '收藏';
+        btn.setAttribute('aria-label', '收藏 ' + id);
         btn.textContent = '☆';
       } else {
         favorites.add(id);
         btn.classList.add('active');
         btn.setAttribute('aria-pressed', 'true');
-        btn.textContent = '⭐';
+        btn.title = '取消收藏';
+        btn.setAttribute('aria-label', '取消收藏 ' + id);
+        btn.textContent = '★';
+        btn.classList.remove('just-fav');
+        void btn.offsetWidth;          /* 强制重排，连点也能重新播放弹跳 */
+        btn.classList.add('just-fav');
+        setTimeout(() => btn.classList.remove('just-fav'), 420);
         if (reportHot(id, 'fav')) bumpHot(id);
       }
       saveFavorites();
@@ -3515,7 +3549,7 @@ const AUX_TIMEOUT = 700;
     }
 
     /* 试听那一下的体检（**不挡试听**：新标签在 previewId 那一步已经打开了，这里只是补一句结论）。
-       查出来无效 → 弹窗告诉访客，并给一颗「✏️ 立刻上报信息出错」把 ID 直接填进上报弹窗。 */
+       查出来无效 → 弹窗告诉访客，并给一颗「✏️ 立刻上报信息」把 ID 直接填进上报弹窗。 */
     async function verifyPreview(payloadId, silent) {
       const status = await verifyMusicId(payloadId);
       if (silent) return status;
@@ -3534,7 +3568,7 @@ const AUX_TIMEOUT = 700;
       );
       if (!want) return status;
 
-      /* ID 用不了只能走「无效处理」，绝不能预填进「信息出错」：这里直接调用无效上报接口，不碰信息出错表单。 */
+      /* ID 用不了只能走「无效处理」，绝不能预填进「信息」：这里直接调用无效上报接口，不碰信息表单。 */
       if (invalidReported.has(sid)) {
         showToast('🚫 这个 ID 你已经报过「无效」了，站长会处理的');
         return status;
@@ -3729,7 +3763,7 @@ const AUX_TIMEOUT = 700;
           if (!res.ok) throw new Error('HTTP ' + res.status);
           const data = await res.json().catch(() => null);
           if (!data || !data.ok) throw new Error((data && data.error) || 'bad response');
-          /* 后端会把「已经报过无效、这次的信息出错被挡下」的条数回在 blocked 里 */
+          /* 后端会把「已经报过无效、这次的信息被挡下」的条数回在 blocked 里 */
           blocked += Number(data.blocked) || 0;
         }
         return { ok: true, blocked };
@@ -3759,7 +3793,7 @@ const AUX_TIMEOUT = 700;
       }
       ids.forEach(id => { invalidReported.delete(String(id)); paintInvalidRow(String(id)); });
       saveInvalidReported();
-      /* 撤回之后，「✏️ 信息出错」重新可用（以无效为主：无效在就不给改信息） */
+      /* 撤回之后，「✏️ 信息」重新可用（以无效为主：无效在就不给改信息） */
       ids.forEach(id => syncInfoErrorBtn(id));
       return true;
     }
@@ -4182,16 +4216,16 @@ const AUX_TIMEOUT = 700;
     const esc = repEsc;
 
     /* 两类上报（2026-10-07 站主要求）：
-       invalid = 🚫 无效ID（这个 ID 放不出声）；info = ✏️ 信息出错（歌名 / 分类不对）。 */
+       invalid = 🚫 无效ID（这个 ID 放不出声）；info = ✏️ 信息（歌名 / 分类不对）。 */
     const MY_REP_TYPES = {
       invalid: { text: '🚫 无效ID', empty: '你还没有上报过无效 ID。' },
-      info: { text: '✏️ 信息出错', empty: '你还没有报过「信息出错」。' }
+      info: { text: '✏️ 信息', empty: '你还没有报过「信息」。' }
     };
 
     /* 2026-10-26 站主定死语义（原来这里正好写反了）：
          · 后台点「确认无效并下架」→ 反馈属实 → 「✅ 反馈成功」（status = removed）
          · 后台点「无效反馈」      → 反馈不成立 → 「❌ 无效反馈」（status = noted）
-         · 后台「信息出错 → 修改信息」保存成功 → 反馈属实 → 「✅ 反馈成功」（status = fixed，
+         · 后台「信息 → 修改信息」保存成功 → 反馈属实 → 「✅ 反馈成功」（status = fixed，
            前端合并时按 removed 处理，见 mergeMyRepRows）。
        【回退办法】把下面三条 text/tip 改回旧文案，并把 tab 标签改回「成功 / 拒绝」。 */
     /* 2026-10-24：二级状态筛选（all / pending / noted / removed） */
@@ -4269,7 +4303,7 @@ const AUX_TIMEOUT = 700;
     const MY_REP_STATUS = {
       /* 2026-10-26：三种结果，语义由站主定死：
            removed = 确认无效并下架 = 反馈成功
-           fixed   = 信息出错已改好 = 反馈成功（前端映射成 removed）
+           fixed   = 信息已改好 = 反馈成功（前端映射成 removed）
            noted   = 无效反馈（乱报）→ 一直保留，不再 30 分钟消失 */
       pending: { text: '⏳ 待审核', cls: 'pending', canRestore: true, tip: '等待管理员审核' },
       removed: { text: '✅ 反馈成功', cls: 'removed', canRestore: false, tip: '已下架' },
@@ -4355,7 +4389,7 @@ const AUX_TIMEOUT = 700;
            2026-10-17：但**也不许把行藏起来** —— 站主要求「自己反馈的 ID 想要看到有没有过审核」，
            历史 ignored 行同样是「后台动过」的记录，当成 noted（已审核）显示才不违背这个要求。 */
         const rawStatus = String(item.status || '');
-        /* 2026-10-26：fixed（信息出错已改好）和 removed（确认无效并下架）都算「反馈成功」，
+        /* 2026-10-26：fixed（信息已改好）和 removed（确认无效并下架）都算「反馈成功」，
            统一按 removed 渲染，共用同一档绿色/成功样式；noted 才是「无效反馈」。 */
         const status = rawStatus === 'ignored' ? 'noted'
           : (rawStatus === 'fixed' ? 'removed' : (rawStatus || 'pending'));
@@ -4370,7 +4404,7 @@ const AUX_TIMEOUT = 700;
           /* 审核类状态会带上审核时间（站主要的就是「有没有过审核」，光两个字看不出时间） */
           statusText: auditStatusText(status, meta.text, item.updatedAt || ''),
           statusCls: meta.cls,
-          /* 2026-10-07：带上是哪一类 + 玩家写的说明（信息出错那类会显示在表格里） */
+          /* 2026-10-07：带上是哪一类 + 玩家写的说明（信息那类会显示在表格里） */
           type: type,
           typeText: MY_REP_TYPES[type].text,
           note: item.note || '',
@@ -4412,7 +4446,7 @@ const AUX_TIMEOUT = 700;
       return rows;
     }
 
-    /* 画表格：只画当前标签那一类（2026-10-07 起分「🚫 无效ID / ✏️ 信息出错」） */
+    /* 画表格：只画当前标签那一类（2026-10-07 起分「🚫 无效ID / ✏️ 信息」） */
     function paintMyRepTable(offline) {
       const wrap = document.getElementById('myRepWrap');
       const countEl = document.getElementById('myRepCount');
@@ -4516,7 +4550,7 @@ const AUX_TIMEOUT = 700;
     }
 
     /* 打开弹窗：先画「加载中」，再拉数据合并重画。
-       type（2026-10-07 新增）：'info' 时直接落在「✏️ 信息出错」那一栏，
+       type（2026-10-07 新增）：'info' 时直接落在「✏️ 信息」那一栏，
        默认 'invalid'（点「问题上报」按钮进来时看的是无效那一类）。 */
     async function openMyReports(type) {
       if (type === 'info' || type === 'invalid') myRepType = type;
@@ -4626,7 +4660,7 @@ const AUX_TIMEOUT = 700;
       /* 2026-10-17：库里有 201 首归在「Phonk/DJ」，是站里一直在用的分类，补进来免得选不到。
          站主明确「不要出现『英文歌』这种分类」→ 下拉**不再从 songDatabase 瞎搂分类**
          （那会把临时叫法带进选项），只认这份白名单 + 「🧩 玩家提供」；
-         信息出错那边若预填值不在名单里，会临时补一项显示原值。 */
+         信息那边若预填值不在名单里，会临时补一项显示原值。 */
       'Phonk/DJ'
     ];
 
@@ -4683,7 +4717,7 @@ const AUX_TIMEOUT = 700;
       trigger.setAttribute('aria-expanded', next ? 'true' : 'false');
     }
 
-    /* 「✏️ 信息出错」的分类选择器：按钮 + 胶囊面板（替代原生 select）。
+    /* 「✏️ 信息」的分类选择器：按钮 + 胶囊面板（替代原生 select）。
        · 第一项「不确定，先留空」值为空串，保持「不确定可以留空」的旧行为；
        · 后续是站内 15 个分类；
        · 预填值不在名单里（例如老数据里的临时叫法 / 多分类组合）时临时补一项，
@@ -4884,7 +4918,7 @@ const AUX_TIMEOUT = 700;
           restoreMyReport(btn.dataset.restore, Number(btn.dataset.index));
         });
       }
-      /* 「🚫 无效ID / ✏️ 信息出错」两个标签：只切显示，不用重新拉数据 */
+      /* 「🚫 无效ID / ✏️ 信息」两个标签：只切显示，不用重新拉数据 */
       if (tabsBox) {
         tabsBox.addEventListener('click', e => {
           const btn = e.target.closest ? e.target.closest('[data-rtype]') : null;
@@ -4904,7 +4938,7 @@ const AUX_TIMEOUT = 700;
         });
       }
 
-      /* ✏️ 信息出错弹窗（2026-10-07） */
+      /* ✏️ 信息弹窗（2026-10-07） */
       const cancelInfo = document.getElementById('cancelInfoError');
       const confirmInfo = document.getElementById('confirmInfoError');
       if (cancelInfo) cancelInfo.addEventListener('click', () => closeModal('infoErrorModal'));
