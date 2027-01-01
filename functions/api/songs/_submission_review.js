@@ -83,14 +83,27 @@ export async function autoReviewSubmissions(env, options) {
     return { checked: 0, valid: 0, invalid: 0, unknown: 0, approved: 0, rejected: 0, existing: 0, items: [] };
   }
 
+  /* 已经在 D1 歌曲里的 ID：不用再问 Roblox，直接清投稿行即可（重复投稿秒回）。 */
+  const existingSet = new Set();
+  try {
+    const eres = await env.DB.prepare(
+      'SELECT music_id FROM songs_extra WHERE music_id IN (SELECT value FROM json_each(?))'
+    ).bind(JSON.stringify(ids)).all();
+    ((eres && eres.results) || []).forEach(r => existingSet.add(String(r.music_id)));
+  } catch (err) {
+    console.error('[songs/review] existing precheck', err);
+  }
+  const checkIds = ids.filter(id => !existingSet.has(id));
+
   const validIds = [];
   const invalidIds = [];
   const metaById = {};
   const items = [];
   let unknown = 0;
+  ids.forEach(id => { if (existingSet.has(id)) items.push({ id, status: 'existing' }); });
 
-  for (let i = 0; i < ids.length; i += CONCURRENCY) {
-    const chunk = ids.slice(i, i + CONCURRENCY);
+  for (let i = 0; i < checkIds.length; i += CONCURRENCY) {
+    const chunk = checkIds.slice(i, i + CONCURRENCY);
     const results = await Promise.all(chunk.map(id => reviewOne(id)));
     for (const r of results) {
       items.push({ id: r.id, status: r.status });
@@ -108,11 +121,21 @@ export async function autoReviewSubmissions(env, options) {
   let approved = 0;
   let existing = 0;
   let rejected = 0;
+  if (existingSet.size > 0) {
+    try {
+      const resExisting = await approveSubmissions(env, [...existingSet], {});
+      existing = resExisting.existing || 0;
+    } catch (err) {
+      console.error('[songs/review] clear existing submissions failed', err);
+      /* 清理失败时它们仍留在 pending，管理员可以再点自动审核，不会丢 */
+      unknown += existingSet.size;
+    }
+  }
   if (validIds.length > 0) {
     try {
       const res = await approveSubmissions(env, validIds, metaById);
       approved = res.approved || 0;
-      existing = res.existing || 0;
+      existing += res.existing || 0;
     } catch (err) {
       console.error('[songs/review] approve failed', err);
       unknown += validIds.length;
