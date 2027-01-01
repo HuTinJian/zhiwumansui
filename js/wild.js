@@ -1,8 +1,8 @@
 /* ============================================================
    织雾满穗 · 站点外壳（wild.js）
    ------------------------------------------------------------
-   做什么：注入统一导航、手机抽屉和设置面板；保存明暗、动效、雾纹、字号偏好。
-   为什么这样：公共外壳只在这里维护，页面里不再出现章节、目录、阅读进度。
+   做什么：注入「目录」抽屉和设置面板；保存明暗、动效、宣纸颗粒、字号偏好。
+   为什么这样：公共外壳只在这里维护，页面里不再出现章节、幕与阅读进度；导航收进目录抽屉。
    流畅原则：动效只交给 CSS 的 transform / opacity；用户没手动选动效时，
    让 common.js 按设备自动进入精简模式；设置只写入本机 localStorage。
    回退：移除页面里的 wild.js 引用，恢复旧的 book.js 引用即可退回书卷外壳。
@@ -124,7 +124,7 @@
   var PAGES = [
     { key: 'index', label: '首页', href: './', sub: '回到首页' },
     { key: 'roblox_music', label: '宝库', href: 'roblox_music', sub: 'Roblox ID 宝库' },
-    { key: 'law', label: '规则', href: 'law', sub: '法律与风险提示' },
+    { key: 'law', label: '法律', href: 'law', sub: '法律与风险提示' },
     { key: 'thanks', label: '鸣谢', href: 'thanks', sub: '鸣谢名单' }
   ];
   function currentKey() {
@@ -144,13 +144,6 @@
       '<span class="brand-text">织雾满穗</span>' +
     '</a>';
   }
-  function linksHtml() {
-    return PAGES.map(function (p) {
-      var active = p.key === CURRENT;
-      return '<li><a href="' + hrefFor(p.href) + '"' +
-        (active ? ' class="active" aria-current="page"' : '') + '>' + p.label + '</a></li>';
-    }).join('');
-  }
   function settingsIcon() {
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">' +
       '<path d="M4 7h9M18 7h2M4 17h2M10 17h10"></path>' +
@@ -158,15 +151,15 @@
   }
 
   var drawerEl = null;
-  var menuBtn = null;
+  var tocBtn = null;
   function buildDrawer() {
     if (drawerEl) return drawerEl;
     drawerEl = el('div', 'wild-drawer',
       '<div class="wild-drawer-scrim" data-drawer-close></div>' +
-      '<aside class="wild-drawer-panel" role="dialog" aria-modal="true" aria-label="站点导航">' +
+      '<aside class="wild-drawer-panel" role="dialog" aria-modal="true" aria-label="目录">' +
         '<div class="wild-drawer-head">' +
-          '<div><p class="wild-drawer-kicker">织雾满穗</p><h2>页面导航</h2></div>' +
-          '<button type="button" class="wild-drawer-close" data-drawer-close aria-label="关闭导航">×</button>' +
+          '<div><p class="wild-drawer-kicker">织雾满穗</p><h2>目录</h2></div>' +
+          '<button type="button" class="wild-drawer-close" data-drawer-close aria-label="关闭目录">×</button>' +
         '</div>' +
         '<ul class="wild-drawer-links">' + PAGES.map(function (p) {
           return '<li><a href="' + hrefFor(p.href) + '"' +
@@ -175,6 +168,7 @@
         }).join('') + '</ul>' +
         '<p class="wild-drawer-foot">选择你想去的地方。</p>' +
       '</aside>');
+    drawerEl.id = 'wildDrawer';
     drawerEl.hidden = true;
     D.body.appendChild(drawerEl);
     drawerEl.addEventListener('click', function (e) {
@@ -186,13 +180,13 @@
     buildDrawer();
     openLayer(drawerEl);
     D.body.style.overflow = 'hidden';
-    if (menuBtn) menuBtn.setAttribute('aria-expanded', 'true');
+    if (tocBtn) tocBtn.setAttribute('aria-expanded', 'true');
   }
   function closeDrawer() {
     if (!drawerEl || drawerEl.hidden) return;
     closeLayer(drawerEl, 260);
     D.body.style.overflow = '';
-    if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
+    if (tocBtn) tocBtn.setAttribute('aria-expanded', 'false');
   }
 
   function buildNav() {
@@ -208,22 +202,20 @@
     nav.classList.add('has-brand');
     if (!nav.querySelector('.nav-brand')) nav.insertAdjacentHTML('afterbegin', brandHtml());
     var links = nav.querySelector('.nav-links');
-    if (!links) { links = el('ul', 'nav-links'); nav.appendChild(links); }
-    links.innerHTML = linksHtml();
+    if (links) links.parentNode.removeChild(links);
     if (!nav.querySelector('.wild-nav-tools')) {
       nav.appendChild(el('span', 'wild-nav-tools'));
     }
-    if (!nav.querySelector('.wild-menu-btn')) {
-      menuBtn = el('button', 'wild-menu-btn', '<span></span><span></span>');
-      menuBtn.type = 'button';
-      menuBtn.setAttribute('aria-label', '打开导航');
-      menuBtn.setAttribute('aria-controls', 'wildMenu');
-      menuBtn.setAttribute('aria-expanded', 'false');
-      menuBtn.addEventListener('click', openDrawer);
-      /* 菜单和设置放在同一组，窄屏时才不会把三个元素拉成三段 */
-      var tools = nav.querySelector('.wild-nav-tools');
-      if (tools) tools.insertBefore(menuBtn, tools.firstChild);
-      else nav.appendChild(menuBtn);
+    var tools = nav.querySelector('.wild-nav-tools');
+    tocBtn = tools.querySelector('.wild-toc-btn');
+    if (!tocBtn) {
+      tocBtn = el('button', 'wild-toc-btn', '<span class="wild-toc-ico" aria-hidden="true">☰</span><span>目录</span>');
+      tocBtn.type = 'button';
+      tocBtn.setAttribute('aria-haspopup', 'dialog');
+      tocBtn.setAttribute('aria-controls', 'wildDrawer');
+      tocBtn.setAttribute('aria-expanded', 'false');
+      tocBtn.addEventListener('click', openDrawer);
+      tools.insertBefore(tocBtn, tools.firstChild);
     }
     buildDrawer();
     return nav;

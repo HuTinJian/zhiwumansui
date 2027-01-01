@@ -402,7 +402,7 @@ function initShareTriggers() {
      站主要开始收集玩家对网站功能的任何建议。首页原来那颗
      「🔗 分享本站」按钮改成「💡 功能建议」，点开是这个表单。
    位置口径（与 js/wild.js 的页面表同步）：
-     · 涉及页面：首页 / Roblox ID 宝库 / 使用规则 / 鸣谢；也可以选「不限（整站）」；
+     · 涉及页面：首页 / Roblox ID 宝库 / 法律 / 鸣谢；也可以选「不限（整站）」；
      · 首页再多一层「【卡片】」：Roblox ID 宝库 / 怀旧版 · 时光机；
        页面里有 .section-head 的，会列出页面区域。
    数据流向：POST /api/suggestions/submit → D1 的 feature_suggestions 表
@@ -414,7 +414,7 @@ function initShareTriggers() {
 const SUGGEST_CHAPTERS = [
   { key: 'index', label: '首页' },
   { key: 'roblox_music', label: 'Roblox ID 宝库' },
-  { key: 'law', label: '使用规则' },
+  { key: 'law', label: '法律' },
   { key: 'thanks', label: '鸣谢' }
 ];
 

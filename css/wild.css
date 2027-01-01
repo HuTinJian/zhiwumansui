@@ -10,18 +10,22 @@
 
 /* ---------- 1. 导航附加件与手机入口 ---------- */
 .navbar .nav-links { margin-left: auto; }
-.navbar .wild-nav-tools { display: inline-flex; align-items: center; gap: 6px; margin-left: 2px; }
+.navbar .wild-nav-tools { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
 .navbar .theme-toggle.settings-btn {
   display: inline-flex; align-items: center; justify-content: center; padding: 0;
 }
 .settings-btn svg { width: 17px; height: 17px; display: block; }
 .navbar .nav-brand .brand-text { display: inline !important; }
-.wild-menu-btn {
-  display: none; width: 38px; height: 38px; padding: 10px 9px;
-  background: transparent; border: 1px solid var(--border); border-radius: 50%;
-  cursor: pointer; flex-direction: column; justify-content: center; gap: 4px;
+.wild-toc-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px;
+  border: 1px solid var(--border); border-radius: 999px;
+  background: var(--bg-card); color: var(--text);
+  font-family: var(--font); font-size: 0.86rem; font-weight: 600; cursor: pointer;
+  transition: background var(--dur) var(--ease-soft), border-color var(--dur) var(--ease-soft), color var(--dur) var(--ease-soft);
 }
-.wild-menu-btn span { display: block; height: 1.5px; width: 100%; background: var(--text); border-radius: 2px; }
+.wild-toc-btn:hover { background: var(--gold-bg); border-color: var(--gold); color: var(--gold-ink); }
+.wild-toc-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.wild-toc-ico { font-size: 0.92em; line-height: 1; }
 
 .wild-drawer {
   position: fixed; inset: 0; z-index: 1300;
@@ -205,8 +209,6 @@
   .wild-home .content-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 720px) {
-  .navbar .nav-links { display: none; }
-  .wild-menu-btn { display: inline-flex; }
   .wild-home .feature-grid { grid-template-columns: 1fr; }
   .wild-home .section-head { margin: 30px 0 16px; }
   .wild-home .content-grid .card { min-height: 0; padding: 22px 20px; }
@@ -224,5 +226,5 @@
   .wild-home .content-grid .card, .wild-home .feature { transition: none; }
 }
 @media print {
-  .wild-drawer, .wild-set, .wild-menu-btn { display: none !important; }
+  .wild-drawer, .wild-set, .wild-toc-btn { display: none !important; }
 }
