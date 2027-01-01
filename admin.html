@@ -466,9 +466,6 @@
 
     /* ✏️ 修改歌曲弹窗：预填玩家报上来的歌名 / 分类 / 日期；宽度与「手动下架」弹窗一致，ID 与玩家说明只读、用浅底块显示。 */
     #infoEditModal .modal-content { max-width: 560px; }
-    #infoEditModal .info-edit-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
-    #infoEditModal .info-edit-dates .form-group { margin-bottom: 0; }
-    #infoEditModal .info-edit-date-hint { margin: 4px 0 0; font-size: 0.72rem; color: var(--text-muted); line-height: 1.5; }
     #infoEditModal .info-edit-id {
       font-family: 'Courier New', monospace; font-size: 0.95rem; font-weight: 700;
       padding: 10px 14px; border-radius: var(--radius-sm);
@@ -1375,19 +1372,6 @@
       <div class="form-group">
         <label for="infoEditCategory">分类</label>
         <input type="text" id="infoEditCategory" maxlength="30" placeholder="例如：中文流行" autocomplete="off">
-      </div>
-      <div id="infoEditDateGroup">
-        <div class="info-edit-dates">
-          <div class="form-group">
-            <label for="infoEditPublishedAt">发布日期（Roblox 官方）</label>
-            <input type="date" id="infoEditPublishedAt">
-          </div>
-          <div class="form-group">
-            <label for="infoEditAddedAt">收录日期（本站）</label>
-            <input type="date" id="infoEditAddedAt">
-          </div>
-        </div>
-        <p class="info-edit-date-hint" id="infoEditDateHint">日期只在单个 ID 时能改；已有日期只能改成正确的日期，不能清空。</p>
       </div>
       <div class="form-group">
         <label>玩家说明</label>

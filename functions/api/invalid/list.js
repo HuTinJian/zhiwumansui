@@ -12,7 +12,7 @@ const STATUSES = ['pending', 'all'];
 const DEFAULT_LIMIT = 500;
 const MAX_LIMIT = 2000;
 
-/* info_diff 是上报接口写入的一列 JSON：{ name:{from,to}, category:{from,to}, publishedAt:{from,to}, addedAt:{from,to}, ids:[] }。
+/* info_diff 是上报接口写入的一列 JSON：{ name:{from,to}, category:{from,to}, ids:[] }。
    读出来只保留认识的字段，别把坏数据原样交给后台 innerHTML。 */
 function parseInfoDiff(raw) {
   if (!raw) return null;
@@ -28,20 +28,10 @@ function parseInfoDiff(raw) {
     const to = String(pair.to || '').slice(0, 100);
     if (from && to && from !== to) out[key] = { from, to };
   }
-  for (const key of ['publishedAt', 'addedAt']) {
-    const pair = data[key];
-    if (!pair || typeof pair !== 'object') continue;
-    const from = String(pair.from || '').trim();
-    const to = String(pair.to || '').trim();
-    const dateOk = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v);
-    if (!dateOk(to) || from === to) continue;
-    if (from && !dateOk(from)) continue;
-    out[key] = { from, to };
-  }
   if (Array.isArray(data.ids)) {
     out.ids = data.ids.map(v => String(v || '')).filter(Boolean).slice(0, 60);
   }
-  return (out.name || out.category || out.publishedAt || out.addedAt || out.ids) ? out : null;
+  return (out.name || out.category || out.ids) ? out : null;
 }
 
 export async function onRequestGet(context) {

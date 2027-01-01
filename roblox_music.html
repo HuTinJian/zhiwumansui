@@ -185,9 +185,6 @@
     /* ✏️ 信息 / ➕ 添加歌曲ID 两个弹窗里的表单（同一个样式块） */
     .info-err-form { display: flex; flex-direction: column; gap: 12px; margin: 4px 0 18px; }
     .ie-field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
-    /* 纠错里的两个日期并排：窄屏自动落成一列 */
-    .ie-date-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
-    .ie-hint { margin: 0; font-size: 0.72rem; line-height: 1.6; color: var(--text-muted); }
     .info-err-form label { font-size: 0.8rem; font-weight: 700; color: var(--text); letter-spacing: 0.02em; }
     /* 「分类」下拉沿用同一套表单外观（与 input / textarea 完全一致）。【回退办法】删掉下面选择器里的 .info-err-form select, 这一行，下拉会退回浏览器默认外观（功能不受影响）。 */
     .info-err-form input,
@@ -1850,20 +1847,6 @@
             <input type="hidden" id="infoErrCategory" value="">
           </div>
         </div>
-        <div class="ie-field" id="infoErrDateFields" style="display:none">
-          <label>日期（北京时间，仅单个 ID 可改）</label>
-          <div class="ie-date-grid">
-            <div class="ie-field">
-              <label for="infoErrPublishedAt">发布日期（Roblox 官方）</label>
-              <input type="date" id="infoErrPublishedAt">
-            </div>
-            <div class="ie-field">
-              <label for="infoErrAddedAt">收录日期（本站）</label>
-              <input type="date" id="infoErrAddedAt">
-            </div>
-          </div>
-          <p class="ie-hint">不确定就留空；已有日期只能改成正确的日期，不能清空。</p>
-        </div>
         <div class="ie-field">
           <label for="infoErrNote">说明（选填）</label>
           <textarea id="infoErrNote" maxlength="300" rows="3"
@@ -2255,7 +2238,7 @@ const AUX_TIMEOUT = 700;
           category: i.category || '🧩 玩家提供',
           lineIndex: i.lineIndex || 0,
           publishedAt: i.publishedAt || (datePair ? datePair[0] : '') || '',
-          addedAt: i.addedAt || (datePair ? datePair[1] : '') || ''
+          addedAt: (datePair ? datePair[1] : '') || ''
         });
       });
       /* D1 里的新歌覆盖同 ID 的主数据条目，并标记为“最新收录” */
@@ -2272,9 +2255,9 @@ const AUX_TIMEOUT = 700;
           /* 玩家投稿时填的「歌曲类型」，审核通过后由 songs_extra.genre 带出来。 */
           genre: i.genre || '',
           publishedAt: i.publishedAt || (datePair ? datePair[0] : '') || '',
-          /* 收录日期优先级：D1 手动纠错值 → 静态库/日期表原值 → D1 记录创建时间。
-             这样后台改歌名/分类时顺手新建的 D1 行，不会把老歌的收录日期改成今天。 */
-          addedAt: i.addedAt || (datePair ? datePair[1] : '') || addedFromD1 || '',
+          /* 收录日期优先级：静态库/日期表原值 → D1 记录创建时间。
+             后台改歌名/分类时顺手新建的 D1 行，不会把老歌的收录日期改成今天。 */
+          addedAt: (datePair ? datePair[1] : '') || addedFromD1 || '',
           _fromD1: true
         });
       });
@@ -2897,7 +2880,6 @@ const AUX_TIMEOUT = 700;
       const ref = document.getElementById('infoErrIds');
       if (ref) ref.textContent = list.join('、');
 
-      /* 日期只有单个 ID 时能改：同一组里不同 ID 的发布日期可能各不相同，不能整组套一个日期。 */
       const single = list.length === 1;
       /* 弹窗标题跟入口一致：单条 = 纠错此ID，整组 = 纠错组ID（「此 / 组」同样高亮）。 */
       const titleEl = document.getElementById('infoErrorTitle');
@@ -2906,16 +2888,6 @@ const AUX_TIMEOUT = 700;
           ? '✏️ 纠错<span class="scope-mark">此</span>ID'
           : '✏️ 纠错<span class="scope-mark">组</span>ID';
       }
-      const dateFields = document.getElementById('infoErrDateFields');
-      const pubInput = document.getElementById('infoErrPublishedAt');
-      const addInput = document.getElementById('infoErrAddedAt');
-      const currentInfo = single ? (audioMetaById.get(String(list[0])) || {}) : {};
-      const currentPub = single ? String(currentInfo.publishedAt || '') : '';
-      const currentAdd = single ? String(currentInfo.addedAt || '') : '';
-      if (dateFields) dateFields.style.display = single ? 'flex' : 'none';
-      if (pubInput) pubInput.value = currentPub;
-      if (addInput) addInput.value = currentAdd;
-
       const modal = document.getElementById('infoErrorModal');
       if (modal) {
         modal.dataset.ids = JSON.stringify(list);
@@ -2923,8 +2895,6 @@ const AUX_TIMEOUT = 700;
            后台也才能显示「原来 → 现在」的对比。 */
         modal.dataset.origName = String(name || '');
         modal.dataset.origCategory = String(category || '');
-        modal.dataset.origPublishedAt = currentPub;
-        modal.dataset.origAddedAt = currentAdd;
       }
       openModal('infoErrorModal');
     }
@@ -2948,20 +2918,9 @@ const AUX_TIMEOUT = 700;
       const nameChanged = !!name && name !== origName;
       const categoryChanged = !!category && category !== origCategory;
 
-      /* 日期只有单个 ID 才能改；已有日期只能改正确，不能清空；原值为空时填上新日期也算修改。 */
-      const single = ids.length === 1;
-      const publishedAt = single ? String((document.getElementById('infoErrPublishedAt') || {}).value || '').trim() : '';
-      const addedAt = single ? String((document.getElementById('infoErrAddedAt') || {}).value || '').trim() : '';
-      const origPublishedAt = single ? String(modal.dataset.origPublishedAt || '').trim() : '';
-      const origAddedAt = single ? String(modal.dataset.origAddedAt || '').trim() : '';
-      if (single && origPublishedAt && !publishedAt) { showToast('发布日期不能留空，只能改成正确的日期'); return; }
-      if (single && origAddedAt && !addedAt) { showToast('收录日期不能留空，只能改成正确的日期'); return; }
-      const publishedChanged = single && !!publishedAt && publishedAt !== origPublishedAt;
-      const addedChanged = single && !!addedAt && addedAt !== origAddedAt;
-
       if (!name) { showToast('歌名不能为空'); return; }
-      if (!nameChanged && !categoryChanged && !publishedChanged && !addedChanged && !note) {
-        showToast('还没有改任何内容，也没写说明');
+      if (!nameChanged && !categoryChanged && !note) {
+        showToast('还没有改任何信息，也没写说明');
         return;
       }
 
@@ -3001,10 +2960,6 @@ const AUX_TIMEOUT = 700;
         note,
         origName,
         origCategory,
-        origPublishedAt,
-        origAddedAt,
-        publishedAt: single ? publishedAt : '',
-        addedAt: single ? addedAt : '',
         groupIds: ids
       }]);
 
@@ -3933,17 +3888,6 @@ const AUX_TIMEOUT = 700;
         seen[id] = true;
         const meta = MY_REP_STATUS[status] || MY_REP_STATUS.pending;
         const type = item.type === 'info' ? 'info' : 'invalid';
-        /* 纠错里的日期修改也显示出来（旧记录没有 infoDiff → 只显示原说明/空）。 */
-        const dateDiff = item.infoDiff || {};
-        const dateParts = [];
-        if (dateDiff.publishedAt) {
-          dateParts.push('发布 ' + (dateDiff.publishedAt.from || '未知') + ' → ' + dateDiff.publishedAt.to);
-        }
-        if (dateDiff.addedAt) {
-          dateParts.push('收录 ' + (dateDiff.addedAt.from || '未知') + ' → ' + dateDiff.addedAt.to);
-        }
-        const noteText = [item.note || '', dateParts.length ? '日期：' + dateParts.join('；') : '']
-          .filter(Boolean).join('；');
         rows.push({
           id: id,
           name: item.name || '（未记歌名）',
@@ -3954,7 +3898,7 @@ const AUX_TIMEOUT = 700;
           /* 2026-10-07：带上是哪一类 + 玩家写的说明（信息那类会显示在表格里） */
           type: type,
           typeText: MY_REP_TYPES[type].text,
-          note: noteText,
+          note: item.note || '',
           canRestore: meta.canRestore,
           tip: meta.tip,
           /* rawTime 留着给排序用（ISO，字典序即时间序）；time 是给人看的北京时间。

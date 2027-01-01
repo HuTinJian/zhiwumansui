@@ -604,16 +604,6 @@ async function loadRobloxStats() {
     const res1 = await fetch('data/roblox_music.json?t=' + Date.now());
     const musicData = await res1.json();
 
-    /* 日期表：给纠错弹窗预填当前发布 / 收录日期，也给老上报推算用。拿不到就当没有日期。 */
-    let dateItems = {};
-    try {
-      const dateRes = await fetch('data/roblox_music_dates.json?t=' + Date.now());
-      if (dateRes.ok) {
-        const dateJson = await dateRes.json();
-        dateItems = (dateJson && dateJson.items && typeof dateJson.items === 'object') ? dateJson.items : {};
-      }
-    } catch (e) { dateItems = {}; }
-
     let extraData = [];
     let extraOk = false;
     try {
@@ -632,25 +622,16 @@ async function loadRobloxStats() {
     adminSongIndex = new Map();
     (Array.isArray(musicData) ? musicData : []).forEach(item => {
       if (!item || !item.id) return;
-      const pair = dateItems[String(item.id)] || null;
       adminSongIndex.set(String(item.id), {
         name: String(item.name || ''),
-        category: String(item.category || ''),
-        publishedAt: (pair && pair[0]) || '',
-        addedAt: (pair && pair[1]) || ''
+        category: String(item.category || '')
       });
     });
     (Array.isArray(extraData) ? extraData : []).forEach(item => {
       if (!item || !item.id) return;
-      const pair = dateItems[String(item.id)] || null;
-      const createdDate = item.createdAt && typeof formatBeijingTime === 'function'
-        ? formatBeijingTime(item.createdAt, 'date') : '';
       adminSongIndex.set(String(item.id), {
         name: String(item.name || ''),
-        category: String(item.category || ''),
-        publishedAt: item.publishedAt || (pair && pair[0]) || '',
-        /* 与前台一致：手动收录日期 → 日期表原值 → D1 创建时间 */
-        addedAt: item.addedAt || (pair && pair[1]) || createdDate || ''
+        category: String(item.category || '')
       });
     });
 
@@ -959,11 +940,6 @@ function getInfoDiffView(item) {
   let category = diff.category && diff.category.from && diff.category.to && diff.category.from !== diff.category.to
     ? { from: String(diff.category.from), to: String(diff.category.to) }
     : null;
-  const datePair = (pair) => (pair && pair.to && String(pair.from || '') !== String(pair.to))
-    ? { from: String(pair.from || ''), to: String(pair.to) }
-    : null;
-  const publishedAt = datePair(diff.publishedAt);
-  const addedAt = datePair(diff.addedAt);
 
   /* 老上报没有 infoDiff：只能退回库内当前值来推算。
      这不是「猜」——待处理的上报说明这条信息还没被后台改过，库里的值就是原值。 */
@@ -981,7 +957,7 @@ function getInfoDiffView(item) {
     }
   }
 
-  return { ids, name, category, publishedAt, addedAt, derived, fromReport: !!item.infoDiff };
+  return { ids, name, category, derived, fromReport: !!item.infoDiff };
 }
 
 function buildInfoDiffHtml(item) {
@@ -989,15 +965,13 @@ function buildInfoDiffHtml(item) {
   const changed = [];
   if (view.name) changed.push('<span class="diff-tag">歌名</span>');
   if (view.category) changed.push('<span class="diff-tag">分类</span>');
-  if (view.publishedAt) changed.push('<span class="diff-tag">发布</span>');
-  if (view.addedAt) changed.push('<span class="diff-tag">收录</span>');
 
   const row = (key, pair) => `
     <div class="diff-row">
       <span class="diff-key">${key}</span>
-      <span class="diff-from" title="原来的值">${escapeHtml(pair.from || '未知')}</span>
+      <span class="diff-from" title="原来的值">${escapeHtml(pair.from)}</span>
       <span class="diff-arrow" aria-hidden="true">→</span>
-      <span class="diff-to" title="玩家改成的值">${escapeHtml(pair.to || '未知')}</span>
+      <span class="diff-to" title="玩家改成的值">${escapeHtml(pair.to)}</span>
     </div>`;
 
   return `
@@ -1009,8 +983,6 @@ function buildInfoDiffHtml(item) {
       </div>
       ${view.name ? row('歌名', view.name) : ''}
       ${view.category ? row('分类', view.category) : ''}
-      ${view.publishedAt ? row('发布', view.publishedAt) : ''}
-      ${view.addedAt ? row('收录', view.addedAt) : ''}
     </div>`;
 }
 
@@ -1217,10 +1189,6 @@ function openInfoEditModal(data) {
   const catEl = document.getElementById('infoEditCategory');
   const noteEl = document.getElementById('infoEditNote');
   const diffEl = document.getElementById('infoEditDiff');
-  const dateGroup = document.getElementById('infoEditDateGroup');
-  const pubEl = document.getElementById('infoEditPublishedAt');
-  const addEl = document.getElementById('infoEditAddedAt');
-  const dateHint = document.getElementById('infoEditDateHint');
 
   /* 整组 ID：玩家改的是一整组同名 ID，保存时也整组生效（不再只改主 ID 把一组拆散）。 */
   const view = getInfoDiffView({
@@ -1232,8 +1200,6 @@ function openInfoEditModal(data) {
   const groupIds = view.ids.slice();
   modal.dataset.id = String(d.id || '');
   modal.dataset.groupIds = JSON.stringify(groupIds);
-  const single = groupIds.length <= 1;
-  modal.dataset.singleDate = single ? '1' : '0';
 
   if (idEl) {
     idEl.textContent = groupIds.length > 1
@@ -1244,23 +1210,6 @@ function openInfoEditModal(data) {
   if (nameEl) nameEl.value = String((view.name && view.name.to) || d.name || '');
   if (catEl) catEl.value = normalizeSongCategory((view.category && view.category.to) || d.category || '');
   if (noteEl) noteEl.textContent = String(d.note || '（玩家没写说明）');
-
-  /* 当前歌曲日期：玩家报的新值优先，否则用库内当前值预填；整组（多个 ID）不能套用同一个日期。 */
-  const current = adminSongIndex.get(String(d.id || '')) || {};
-  const currentPub = String(current.publishedAt || '');
-  const currentAdd = String(current.addedAt || '');
-  const pubVal = view.publishedAt ? view.publishedAt.to : currentPub;
-  const addVal = view.addedAt ? view.addedAt.to : currentAdd;
-  modal.dataset.origPublishedAt = currentPub;
-  modal.dataset.origAddedAt = currentAdd;
-  if (dateGroup) dateGroup.style.display = single ? '' : 'none';
-  if (pubEl) { pubEl.disabled = !single; pubEl.value = single ? pubVal : ''; }
-  if (addEl) { addEl.disabled = !single; addEl.value = single ? addVal : ''; }
-  if (dateHint && !single) {
-    dateHint.textContent = '整组修改只改歌名和分类；日期请让玩家对单个 ID 纠错，或先改歌名/分类后再单独处理。';
-  } else if (dateHint) {
-    dateHint.textContent = '日期只在单个 ID 时能改；已有日期只能改成正确的日期，不能清空。';
-  }
 
   /* 弹窗里也保留一份「原来 → 现在」，改之前先看清玩家到底报了什么。 */
   if (diffEl) {
@@ -1276,18 +1225,6 @@ function openInfoEditModal(data) {
         '<span class="diff-from">' + escapeHtml(view.category.from) + '</span>' +
         '<span class="diff-arrow">→</span>' +
         '<span class="diff-to">' + escapeHtml(view.category.to) + '</span></div>');
-    }
-    if (view.publishedAt) {
-      rows.push('<div class="diff-row"><span class="diff-key">发布</span>' +
-        '<span class="diff-from">' + escapeHtml(view.publishedAt.from || '未知') + '</span>' +
-        '<span class="diff-arrow">→</span>' +
-        '<span class="diff-to">' + escapeHtml(view.publishedAt.to) + '</span></div>');
-    }
-    if (view.addedAt) {
-      rows.push('<div class="diff-row"><span class="diff-key">收录</span>' +
-        '<span class="diff-from">' + escapeHtml(view.addedAt.from || '未知') + '</span>' +
-        '<span class="diff-arrow">→</span>' +
-        '<span class="diff-to">' + escapeHtml(view.addedAt.to) + '</span></div>');
     }
     diffEl.innerHTML = rows.join('');
     diffEl.hidden = rows.length === 0;
@@ -1335,26 +1272,13 @@ async function handleInfoEdit() {
   if (!name) { setStatus('⚠️ 歌名不能为空', 'err'); return; }
   if (name.length > 100) { setStatus('⚠️ 歌名最多 100 个字', 'err'); return; }
 
-  /* 单个 ID 才读写日期；已有日期不能在这里被清空，只能改成正确的日期。 */
-  const single = String(modal.dataset.singleDate || (groupIds.length <= 1 ? '1' : '0')) === '1';
-  const pubEl = document.getElementById('infoEditPublishedAt');
-  const addEl = document.getElementById('infoEditAddedAt');
-  const publishedAt = single ? String((pubEl || {}).value || '').trim() : '';
-  const addedAt = single ? String((addEl || {}).value || '').trim() : '';
-  const origPublishedAt = single ? String(modal.dataset.origPublishedAt || '').trim() : '';
-  const origAddedAt = single ? String(modal.dataset.origAddedAt || '').trim() : '';
-  if (single && origPublishedAt && !publishedAt) { setStatus('⚠️ 发布日期不能留空，只能改成正确的日期', 'err'); return; }
-  if (single && origAddedAt && !addedAt) { setStatus('⚠️ 收录日期不能留空，只能改成正确的日期', 'err'); return; }
-
   const okBtn = document.getElementById('confirmInfoEdit');
   if (okBtn) { okBtn.disabled = true; okBtn.textContent = '保存中…'; }
 
   /* 逐个 upsert；全成功才算完成（部分失败时保留弹窗，重试是幂等的）。 */
   const results = await Promise.all(groupIds.map(async musicId => {
     try {
-      const payload = { musicId, name, category };
-      if (single) { payload.publishedAt = publishedAt; payload.addedAt = addedAt; }
-      const res = await addSongToServer(payload);
+      const res = await addSongToServer({ musicId, name, category });
       return { id: musicId, ok: !!res && res.ok === true, res };
     } catch (err) {
       return { id: musicId, ok: false, res: null };
@@ -2156,17 +2080,13 @@ function normalizeSongCategory(raw) {
 }
 
 /* 调后端 /api/songs/add（批量导入都用它） */
-async function addSongToServer({ musicId, name, category, publishedAt, addedAt }) {
+async function addSongToServer({ musicId, name, category }) {
   try {
-    const payload = { musicId, name, category };
-    /* 只有调用方明确带了日期字段才发送（纠错弹窗单 ID 修改时带；批量导入不带，沿用库内原值）。 */
-    if (publishedAt !== undefined) payload.publishedAt = publishedAt;
-    if (addedAt !== undefined) payload.addedAt = addedAt;
     const res = await fetch('/api/songs/add', {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify({ musicId, name, category })
     });
     return await res.json();
   } catch (err) {

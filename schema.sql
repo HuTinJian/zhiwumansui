@@ -57,7 +57,6 @@ CREATE TABLE IF NOT EXISTS songs_extra (
   category TEXT DEFAULT '未分类',
   line_index INTEGER DEFAULT 100000,
   published_at TEXT,   -- Roblox 官方发布日期（北京时间 YYYY-MM-DD；旧行/查不到时为空）
-  added_at TEXT,       -- 本站收录日期的手动覆盖值（YYYY-MM-DD；空 = 沿用静态库日期或 created_at）
   created_at TEXT DEFAULT (datetime('now', 'localtime'))
 );
 

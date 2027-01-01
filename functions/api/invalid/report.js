@@ -42,16 +42,6 @@ function cleanField(value, max) {
     .slice(0, max);
 }
 
-/* 日期只收 YYYY-MM-DD；空串合法（未知），格式/日期非法返回 null。 */
-function cleanDate(value) {
-  const raw = String(value === undefined || value === null ? '' : value).trim();
-  if (!raw) return '';
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
-  const d = new Date(raw + 'T00:00:00Z');
-  if (isNaN(d.getTime())) return null;
-  return d.toISOString().slice(0, 10) === raw ? raw : null;
-}
-
 /* ============================================================
    ✏️ 信息出错：把「到底改了什么」原样记下来
    ------------------------------------------------------------
@@ -66,7 +56,7 @@ function cleanDate(value) {
    老库还没跑迁移时这一列不存在，上报照旧成功，只是没有对比信息。
    ============================================================ */
 function buildInfoDiff(item, fallbackId) {
-  /* 整组 ID 先算出来：日期是每个音频 ID 各自的值，只有单个 ID 的纠错才记录日期差异。 */
+  /* 整组 ID 先算出来：永远把主 ID 放在第一位，后台按 music_id 聚合，主 ID 不能丢。 */
   const ids = [];
   const rawIds = Array.isArray(item.groupIds) ? item.groupIds : [];
   for (const value of rawIds) {
@@ -91,21 +81,6 @@ function buildInfoDiff(item, fallbackId) {
     diff.category = { from: origCat, to: newCat };
   }
 
-  /* 发布日期 / 收录日期：只允许单个 ID 纠错时修改；只记录「从旧日期（可为空=未知）改到新日期」。 */
-  if (ids.length === 1) {
-    const datePair = (origRaw, newRaw) => {
-      const orig = cleanDate(origRaw);
-      const neu = cleanDate(newRaw);
-      if (orig === null || neu === null) return null;   /* 非法日期不记录 */
-      if (!neu) return null;                            /* 空 = 不改 / 不允许清空已有日期 */
-      if (orig === neu) return null;
-      return { from: orig, to: neu };
-    };
-    const publishedPair = datePair(item.origPublishedAt, item.publishedAt);
-    if (publishedPair) diff.publishedAt = publishedPair;
-    const addedPair = datePair(item.origAddedAt, item.addedAt);
-    if (addedPair) diff.addedAt = addedPair;
-  }
   diff.ids = ids;
 
   return diff;

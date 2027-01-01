@@ -194,10 +194,3 @@ ALTER TABLE invalid_reports ADD COLUMN info_diff TEXT;
 -- ⚠️ 重复执行会报 duplicate column name: published_at —— 说明已经加过，跳过即可。
 -- 【回退办法】ALTER TABLE songs_extra DROP COLUMN published_at;
 ALTER TABLE songs_extra ADD COLUMN published_at TEXT;
-
--- ---------- 第 12 组：歌曲收录日期覆盖值（2027-01-01） ----------
--- 纠错（原「信息」）里允许修改「发布日期 / 收录日期」：
---   published_at 存官方发布日期；added_at 存本站收录日期的手动值（空 = 按静态库日期 / created_at 推算）。
--- ⚠️ 重复执行会报 duplicate column name: added_at —— 说明已经加过，跳过即可。
--- 【回退办法】ALTER TABLE songs_extra DROP COLUMN added_at;
-ALTER TABLE songs_extra ADD COLUMN added_at TEXT;
