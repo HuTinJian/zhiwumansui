@@ -134,9 +134,9 @@
    换数字时也要顺手一起改。
    ============================================================ */
 const SITE_COST = {
-  amount: '¥342.09',         /* 累计花费（元）—— 只改这一个地方 */
+  amount: '¥348.31',         /* 累计花费（元）—— 只改这一个地方 */
   since: '2026-09-12',      /* 从哪天开始算的 */
-  checkedAt: '2026-12-12'   /* 上面这个数字是哪天核对的 */
+  checkedAt: '2027-01-01'   /* 上面这个数字是哪天核对的 */
 };
 
 /* 把金额 / 核对日期填进页面里所有占位处
@@ -1643,9 +1643,9 @@ function initSuggestTriggers() {
     await injectUpdateImageCSS();
 
     if (window.innerWidth < 640) {
-      showSimpleUpdateModal(cfg, version, storageKey);
+      showSimpleUpdateModal(cfg, version, storageKey, date);
     } else {
-      showCanvasUpdateModal(cfg, version, storageKey);
+      showCanvasUpdateModal(cfg, version, storageKey, date);
     }
   }
 
@@ -1657,7 +1657,7 @@ function initSuggestTriggers() {
   /* ============================================================
      7. 手机端：简化纵向弹窗
      ============================================================ */
-  function showSimpleUpdateModal(cfg, version, storageKey) {
+  function showSimpleUpdateModal(cfg, version, storageKey, date) {
     const modalId = 'updateModal';
     const old = document.getElementById(modalId);
     if (old) old.remove();
@@ -1677,7 +1677,7 @@ function initSuggestTriggers() {
           <button class="update-image-close" id="updateCloseBtn" aria-label="关闭">✕</button>
         </div>
         <div class="update-simple-title">${escapeHtml(cfg.title || '日常更新')}</div>
-        <div class="update-simple-version">${escapeHtml(formatVersion(cfg.version || version))}</div>
+        <div class="update-simple-version">${escapeHtml(formatVersion(cfg.version || version))}${date ? ' · ' + escapeHtml(date) : ''}</div>
         <div class="update-simple-body">
           ${display.map(l => `<div class="update-simple-line">${escapeHtml(l)}</div>`).join('')}
         </div>
@@ -1796,7 +1796,7 @@ function initSuggestTriggers() {
     el.dataset.fitBudget = String(Math.round(budget));
   }
 
-  function showCanvasUpdateModal(cfg, version, storageKey) {
+  function showCanvasUpdateModal(cfg, version, storageKey, date) {
     const modalId = 'updateModal';
     const old = document.getElementById(modalId);
     if (old) old.remove();
@@ -1885,7 +1885,7 @@ function initSuggestTriggers() {
     const logoEl = modal.querySelector('.logo-circle');
     const rightEl = modal.querySelector('.right-block');
     if (titleEl) titleEl.textContent = cfg.title || '日常更新';
-    if (pillEl) pillEl.textContent = formatVersion(cfg.version || '');
+    if (pillEl) pillEl.textContent = formatVersion(cfg.version || '') + (date ? ' · ' + date : '');
     if (logoEl) logoEl.textContent = cfg.logo || '穗';
 
     display.forEach(line => {

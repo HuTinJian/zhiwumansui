@@ -604,6 +604,16 @@ async function loadRobloxStats() {
     const res1 = await fetch('data/roblox_music.json?t=' + Date.now());
     const musicData = await res1.json();
 
+    /* 日期表：给纠错弹窗预填当前发布 / 收录日期，也给老上报推算用。拿不到就当没有日期。 */
+    let dateItems = {};
+    try {
+      const dateRes = await fetch('data/roblox_music_dates.json?t=' + Date.now());
+      if (dateRes.ok) {
+        const dateJson = await dateRes.json();
+        dateItems = (dateJson && dateJson.items && typeof dateJson.items === 'object') ? dateJson.items : {};
+      }
+    } catch (e) { dateItems = {}; }
+
     let extraData = [];
     let extraOk = false;
     try {
@@ -622,16 +632,25 @@ async function loadRobloxStats() {
     adminSongIndex = new Map();
     (Array.isArray(musicData) ? musicData : []).forEach(item => {
       if (!item || !item.id) return;
+      const pair = dateItems[String(item.id)] || null;
       adminSongIndex.set(String(item.id), {
         name: String(item.name || ''),
-        category: String(item.category || '')
+        category: String(item.category || ''),
+        publishedAt: (pair && pair[0]) || '',
+        addedAt: (pair && pair[1]) || ''
       });
     });
     (Array.isArray(extraData) ? extraData : []).forEach(item => {
       if (!item || !item.id) return;
+      const pair = dateItems[String(item.id)] || null;
+      const createdDate = item.createdAt && typeof formatBeijingTime === 'function'
+        ? formatBeijingTime(item.createdAt, 'date') : '';
       adminSongIndex.set(String(item.id), {
         name: String(item.name || ''),
-        category: String(item.category || '')
+        category: String(item.category || ''),
+        publishedAt: item.publishedAt || (pair && pair[0]) || '',
+        /* 与前台一致：手动收录日期 → 日期表原值 → D1 创建时间 */
+        addedAt: item.addedAt || (pair && pair[1]) || createdDate || ''
       });
     });
 
@@ -878,7 +897,7 @@ function renderInvalidPending() {
           <!-- 2026-10-24：三态统一 —— 待处理 = 待审核 -->
           <span class="type-tag gold" title="还没处理，对应反馈结果「待审核」">⏳ 待审核</span>
           <!-- 这条 ID 同时还有「信息出错」的上报时，给个小提示（那条在「✏️ 信息出错管理」里处理） -->
-          ${item.infoCount > 0 ? '<span class="type-tag gold">✏️ 另有 ' + item.infoCount + ' 条信息出错</span>' : ''}
+${item.infoCount > 0 ? '<span class="type-tag gold">✏️ 另有 ' + item.infoCount + ' 条纠错</span>' : ''}
         </span>
       </div>
       ${item.note ? '<div class="message">✏️ 玩家说明：' + escapeHtml(item.note) + '</div>' : ''}
@@ -940,6 +959,11 @@ function getInfoDiffView(item) {
   let category = diff.category && diff.category.from && diff.category.to && diff.category.from !== diff.category.to
     ? { from: String(diff.category.from), to: String(diff.category.to) }
     : null;
+  const datePair = (pair) => (pair && pair.to && String(pair.from || '') !== String(pair.to))
+    ? { from: String(pair.from || ''), to: String(pair.to) }
+    : null;
+  const publishedAt = datePair(diff.publishedAt);
+  const addedAt = datePair(diff.addedAt);
 
   /* 老上报没有 infoDiff：只能退回库内当前值来推算。
      这不是「猜」——待处理的上报说明这条信息还没被后台改过，库里的值就是原值。 */
@@ -957,7 +981,7 @@ function getInfoDiffView(item) {
     }
   }
 
-  return { ids, name, category, derived, fromReport: !!item.infoDiff };
+  return { ids, name, category, publishedAt, addedAt, derived, fromReport: !!item.infoDiff };
 }
 
 function buildInfoDiffHtml(item) {
@@ -965,13 +989,15 @@ function buildInfoDiffHtml(item) {
   const changed = [];
   if (view.name) changed.push('<span class="diff-tag">歌名</span>');
   if (view.category) changed.push('<span class="diff-tag">分类</span>');
+  if (view.publishedAt) changed.push('<span class="diff-tag">发布</span>');
+  if (view.addedAt) changed.push('<span class="diff-tag">收录</span>');
 
   const row = (key, pair) => `
     <div class="diff-row">
       <span class="diff-key">${key}</span>
-      <span class="diff-from" title="原来的值">${escapeHtml(pair.from)}</span>
+      <span class="diff-from" title="原来的值">${escapeHtml(pair.from || '未知')}</span>
       <span class="diff-arrow" aria-hidden="true">→</span>
-      <span class="diff-to" title="玩家改成的值">${escapeHtml(pair.to)}</span>
+      <span class="diff-to" title="玩家改成的值">${escapeHtml(pair.to || '未知')}</span>
     </div>`;
 
   return `
@@ -983,6 +1009,8 @@ function buildInfoDiffHtml(item) {
       </div>
       ${view.name ? row('歌名', view.name) : ''}
       ${view.category ? row('分类', view.category) : ''}
+      ${view.publishedAt ? row('发布', view.publishedAt) : ''}
+      ${view.addedAt ? row('收录', view.addedAt) : ''}
     </div>`;
 }
 
@@ -1014,7 +1042,7 @@ function renderInvalidInfo() {
   if (total === 0) {
     container.innerHTML = kw
       ? '<div class="empty-state">这一栏里没有匹配「' + escapeHtml(kw) + '」的条目。<br>换个关键词试试，或清空搜索框。</div>'
-      : '<div class="empty-state">还没有「信息出错」的上报。<br>宝库页访客点某首歌右上角的「✏️ 信息出错」就会出现在这里。</div>';
+      : '<div class="empty-state">还没有歌曲纠错上报。<br>宝库页访客点某首歌旁边的「✏️ 纠错」就会出现在这里。</div>';
     if (pager) pager.hidden = true;
     return;
   }
@@ -1031,7 +1059,7 @@ function renderInvalidInfo() {
         <span class="name">${escapeHtml(item.name)}</span>
         <span>
           <span class="type-tag">${escapeHtml(item.category)}</span>
-          <span class="type-tag gold">✏️ 信息出错 ${item.infoCount} 条</span>
+          <span class="type-tag gold">✏️ 纠错 ${item.infoCount} 条</span>
           <!-- 三态统一：这一栏也是「待审核」 -->
           <span class="type-tag gold" title="还没处理，对应反馈结果「待审核」">⏳ 待审核</span>
           ${item.invalidCount > 0 ? '<span class="type-tag red">🚫 另有 ' + item.invalidCount + ' 条无效上报</span>' : ''}
@@ -1045,9 +1073,9 @@ function renderInvalidInfo() {
       </div>
       <div class="actions">
         <!-- 玩家报的是「歌名 / 分类不对」，主操作是直接改信息；保存后整组同名 ID 一起生效。 -->
-        <button class="btn-info-edit" data-id="${escapeHtml(item.id)}" data-name="${escapeHtml(item.name || '')}" data-category="${escapeHtml(item.category || '')}" data-note="${escapeHtml(item.note || '')}">✏️ 修改信息</button>
+        <button class="btn-info-edit" data-id="${escapeHtml(item.id)}" data-name="${escapeHtml(item.name || '')}" data-category="${escapeHtml(item.category || '')}" data-note="${escapeHtml(item.note || '')}">✏️ 修改歌曲</button>
         <!-- 这一栏不提供「确认无效并下架」：信息出错只管歌名/分类，ID 放不出声去「🚫 待处理上报」。 -->
-        <button class="btn-invalid-delete" data-id="${escapeHtml(item.id)}" title="这条上报不作数：信息其实没问题，是用户瞎报">❌ 无效反馈</button>
+<button class="btn-invalid-delete" data-id="${escapeHtml(item.id)}" title="这条上报不作数：歌曲其实没问题，是用户瞎报">❌ 无效反馈</button>
       </div>
     `;
     container.appendChild(el);
@@ -1178,7 +1206,7 @@ function updateInvalidPickInfo() {
    renderInvalidInfo 里那颗 .btn-info-edit 按钮与它的绑定，即回到原状。
    ============================================================ */
 
-/* 打开「修改信息」弹窗。data = { id, name, category, note, infoDiff } */
+/* 打开「修改歌曲」弹窗。data = { id, name, category, note, infoDiff } */
 function openInfoEditModal(data) {
   const d = data || {};
   const modal = document.getElementById('infoEditModal');
@@ -1189,6 +1217,10 @@ function openInfoEditModal(data) {
   const catEl = document.getElementById('infoEditCategory');
   const noteEl = document.getElementById('infoEditNote');
   const diffEl = document.getElementById('infoEditDiff');
+  const dateGroup = document.getElementById('infoEditDateGroup');
+  const pubEl = document.getElementById('infoEditPublishedAt');
+  const addEl = document.getElementById('infoEditAddedAt');
+  const dateHint = document.getElementById('infoEditDateHint');
 
   /* 整组 ID：玩家改的是一整组同名 ID，保存时也整组生效（不再只改主 ID 把一组拆散）。 */
   const view = getInfoDiffView({
@@ -1200,6 +1232,8 @@ function openInfoEditModal(data) {
   const groupIds = view.ids.slice();
   modal.dataset.id = String(d.id || '');
   modal.dataset.groupIds = JSON.stringify(groupIds);
+  const single = groupIds.length <= 1;
+  modal.dataset.singleDate = single ? '1' : '0';
 
   if (idEl) {
     idEl.textContent = groupIds.length > 1
@@ -1210,6 +1244,23 @@ function openInfoEditModal(data) {
   if (nameEl) nameEl.value = String((view.name && view.name.to) || d.name || '');
   if (catEl) catEl.value = normalizeSongCategory((view.category && view.category.to) || d.category || '');
   if (noteEl) noteEl.textContent = String(d.note || '（玩家没写说明）');
+
+  /* 当前歌曲日期：玩家报的新值优先，否则用库内当前值预填；整组（多个 ID）不能套用同一个日期。 */
+  const current = adminSongIndex.get(String(d.id || '')) || {};
+  const currentPub = String(current.publishedAt || '');
+  const currentAdd = String(current.addedAt || '');
+  const pubVal = view.publishedAt ? view.publishedAt.to : currentPub;
+  const addVal = view.addedAt ? view.addedAt.to : currentAdd;
+  modal.dataset.origPublishedAt = currentPub;
+  modal.dataset.origAddedAt = currentAdd;
+  if (dateGroup) dateGroup.style.display = single ? '' : 'none';
+  if (pubEl) { pubEl.disabled = !single; pubEl.value = single ? pubVal : ''; }
+  if (addEl) { addEl.disabled = !single; addEl.value = single ? addVal : ''; }
+  if (dateHint && !single) {
+    dateHint.textContent = '整组修改只改歌名和分类；日期请让玩家对单个 ID 纠错，或先改歌名/分类后再单独处理。';
+  } else if (dateHint) {
+    dateHint.textContent = '日期只在单个 ID 时能改；已有日期只能改成正确的日期，不能清空。';
+  }
 
   /* 弹窗里也保留一份「原来 → 现在」，改之前先看清玩家到底报了什么。 */
   if (diffEl) {
@@ -1225,6 +1276,18 @@ function openInfoEditModal(data) {
         '<span class="diff-from">' + escapeHtml(view.category.from) + '</span>' +
         '<span class="diff-arrow">→</span>' +
         '<span class="diff-to">' + escapeHtml(view.category.to) + '</span></div>');
+    }
+    if (view.publishedAt) {
+      rows.push('<div class="diff-row"><span class="diff-key">发布</span>' +
+        '<span class="diff-from">' + escapeHtml(view.publishedAt.from || '未知') + '</span>' +
+        '<span class="diff-arrow">→</span>' +
+        '<span class="diff-to">' + escapeHtml(view.publishedAt.to) + '</span></div>');
+    }
+    if (view.addedAt) {
+      rows.push('<div class="diff-row"><span class="diff-key">收录</span>' +
+        '<span class="diff-from">' + escapeHtml(view.addedAt.from || '未知') + '</span>' +
+        '<span class="diff-arrow">→</span>' +
+        '<span class="diff-to">' + escapeHtml(view.addedAt.to) + '</span></div>');
     }
     diffEl.innerHTML = rows.join('');
     diffEl.hidden = rows.length === 0;
@@ -1272,13 +1335,26 @@ async function handleInfoEdit() {
   if (!name) { setStatus('⚠️ 歌名不能为空', 'err'); return; }
   if (name.length > 100) { setStatus('⚠️ 歌名最多 100 个字', 'err'); return; }
 
+  /* 单个 ID 才读写日期；已有日期不能在这里被清空，只能改成正确的日期。 */
+  const single = String(modal.dataset.singleDate || (groupIds.length <= 1 ? '1' : '0')) === '1';
+  const pubEl = document.getElementById('infoEditPublishedAt');
+  const addEl = document.getElementById('infoEditAddedAt');
+  const publishedAt = single ? String((pubEl || {}).value || '').trim() : '';
+  const addedAt = single ? String((addEl || {}).value || '').trim() : '';
+  const origPublishedAt = single ? String(modal.dataset.origPublishedAt || '').trim() : '';
+  const origAddedAt = single ? String(modal.dataset.origAddedAt || '').trim() : '';
+  if (single && origPublishedAt && !publishedAt) { setStatus('⚠️ 发布日期不能留空，只能改成正确的日期', 'err'); return; }
+  if (single && origAddedAt && !addedAt) { setStatus('⚠️ 收录日期不能留空，只能改成正确的日期', 'err'); return; }
+
   const okBtn = document.getElementById('confirmInfoEdit');
   if (okBtn) { okBtn.disabled = true; okBtn.textContent = '保存中…'; }
 
   /* 逐个 upsert；全成功才算完成（部分失败时保留弹窗，重试是幂等的）。 */
   const results = await Promise.all(groupIds.map(async musicId => {
     try {
-      const res = await addSongToServer({ musicId, name, category });
+      const payload = { musicId, name, category };
+      if (single) { payload.publishedAt = publishedAt; payload.addedAt = addedAt; }
+      const res = await addSongToServer(payload);
       return { id: musicId, ok: !!res && res.ok === true, res };
     } catch (err) {
       return { id: musicId, ok: false, res: null };
@@ -1309,6 +1385,9 @@ async function handleInfoEdit() {
   }
   /* D1 歌曲列表和统计都变了，一起刷新 */
   loadSongs();
+  if (typeof window.loadRobloxStats === 'function' || typeof loadRobloxStats === 'function') {
+    try { (typeof loadRobloxStats === 'function' ? loadRobloxStats : window.loadRobloxStats)(); } catch (e) {}
+  }
 }
 
 /* 下架（单个 / 批量）：下架 = 全站隐藏，先问一句 */
@@ -1635,7 +1714,7 @@ async function handleInvalidAction(ids, action, type) {
     let tip;
     if (action === 'remove') tip = '✅ 已下架 ' + body.ids.length + ' 个 ID · 上报者会看到「反馈成功」';
     else if (action === 'delete-records') tip = '❌ 已标记 ' + body.ids.length + ' 条为「无效反馈」（ID 保留）';
-    else if (action === 'fix-info') tip = '✅ 信息已保存 · 上报者会看到「反馈成功」';
+    else if (action === 'fix-info') tip = '✅ 修改已保存 · 上报者会看到「反馈成功」';
     else tip = '♻️ 已恢复 ' + body.ids.length + ' 个 ID';
     showToast(tip);
 
@@ -1768,7 +1847,7 @@ function bindInvalidPanel() {
     await loadInvalid();
     refreshInfo.disabled = false;
     refreshInfo.textContent = '🔄 刷新';
-    showToast('✅ 已刷新信息出错');
+    showToast('✅ 已刷新纠错');
   };
   const infoSearchInput = document.getElementById('invalidInfoSearch');
   if (infoSearchInput) {
@@ -2077,13 +2156,17 @@ function normalizeSongCategory(raw) {
 }
 
 /* 调后端 /api/songs/add（批量导入都用它） */
-async function addSongToServer({ musicId, name, category }) {
+async function addSongToServer({ musicId, name, category, publishedAt, addedAt }) {
   try {
+    const payload = { musicId, name, category };
+    /* 只有调用方明确带了日期字段才发送（纠错弹窗单 ID 修改时带；批量导入不带，沿用库内原值）。 */
+    if (publishedAt !== undefined) payload.publishedAt = publishedAt;
+    if (addedAt !== undefined) payload.addedAt = addedAt;
     const res = await fetch('/api/songs/add', {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ musicId, name, category })
+      body: JSON.stringify(payload)
     });
     return await res.json();
   } catch (err) {

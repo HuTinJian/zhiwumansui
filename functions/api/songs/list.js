@@ -14,7 +14,11 @@ const BASE_SQL = `SELECT music_id, name, category, line_index, created_at
        FROM songs_extra
        ORDER BY line_index ASC, id ASC`;
 
-const FULL_SQL = `SELECT music_id, name, category, line_index, created_at, published_at
+const MID_SQL = `SELECT music_id, name, category, line_index, created_at, published_at
+       FROM songs_extra
+       ORDER BY line_index ASC, id ASC`;
+
+const FULL_SQL = `SELECT music_id, name, category, line_index, created_at, published_at, added_at
        FROM songs_extra
        ORDER BY line_index ASC, id ASC`;
 
@@ -25,7 +29,8 @@ function mapRows(rows) {
     category: r.category || '🧩 玩家提供',
     lineIndex: r.line_index || 0,
     createdAt: toUtcIso(r.created_at),
-    publishedAt: r.published_at || ''
+    publishedAt: r.published_at || '',
+    addedAt: r.added_at || ''
   }));
 }
 
@@ -37,8 +42,12 @@ export async function onRequestGet(context) {
     try {
       result = await env.DB.prepare(FULL_SQL).all();
     } catch (err) {
-      /* 老库还没加 published_at 列：退回旧字段，照样能读列表。 */
-      result = await env.DB.prepare(BASE_SQL).all();
+      try {
+        result = await env.DB.prepare(MID_SQL).all();
+      } catch (err2) {
+        /* 老库还没加日期列：退回旧字段，照样能读列表。 */
+        result = await env.DB.prepare(BASE_SQL).all();
+      }
     }
     return json({ ok: true, data: mapRows(result && result.results) });
   } catch (err) {

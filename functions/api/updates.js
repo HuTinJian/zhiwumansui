@@ -6,7 +6,7 @@
 
 import { json, checkAuth, requireSameOrigin, safeParse } from './_utils.js';
 
-const RETIRED_PAGES = ['feedback', 'suggest', 'sponsor'];
+const RETIRED_PAGES = ['feedback', 'suggest', 'sponsor', 'support'];
 
 export async function onRequestGet(context) {
   const { request, env } = context;

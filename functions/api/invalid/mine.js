@@ -43,12 +43,31 @@ export async function onRequestGet(context) {
            再带回 updated_at —— 这就是审核时间（后台处理时写 datetime('now','localtime')），
            前端显示成「已审核 · 10-17 09:20」那种形式，让人一眼看出是什么时候被看过的。 */
     const result = await env.DB.prepare(
-      `SELECT music_id, name, category, status, type, note, created_at, updated_at
+      `SELECT music_id, name, category, status, type, note, info_diff, created_at, updated_at
          FROM invalid_reports
         WHERE reporter = ?
         ORDER BY created_at DESC, id DESC
         LIMIT ?`
     ).bind(reporter, MAX_ROWS).all();
+
+    /* 只回前端要显示的日期纠错（旧记录没有 info_diff → null）；其余字段不原样透传。 */
+    const parseDateDiff = (raw) => {
+      if (!raw) return null;
+      try {
+        const d = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        if (!d || typeof d !== 'object') return null;
+        const out = {};
+        for (const key of ['publishedAt', 'addedAt']) {
+          const p = d[key];
+          if (!p || typeof p !== 'object') continue;
+          const from = String(p.from || '').slice(0, 10);
+          const to = String(p.to || '').slice(0, 10);
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(to)) continue;
+          out[key] = { from, to };
+        }
+        return (out.publishedAt || out.addedAt) ? out : null;
+      } catch (e) { return null; }
+    };
 
     const items = (result.results || []).map(row => ({
       id: String(row.music_id),
@@ -62,6 +81,7 @@ export async function onRequestGet(context) {
       /* invalid = 🚫 无效ID；info = ✏️ 信息出错（老数据没有 type 列，一律按 invalid 算） */
       type: String(row.type || 'invalid') === 'info' ? 'info' : 'invalid',
       note: row.note || '',
+      infoDiff: parseDateDiff(row.info_diff),
       /* 带时区的 UTC ISO（…Z）：客户端据此换算成北京时间显示，不会再差 8 小时 */
       createdAt: toUtcIso(row.created_at),
       /* 审核（处理）时间：pending 时它跟 created_at 一样，没有意义，前端不显示 */
