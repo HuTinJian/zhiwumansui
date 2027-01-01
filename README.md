@@ -37,13 +37,11 @@
 ├── 404.html                   找不到页面时显示的页面（Cloudflare Pages 会自动使用它）
 ├── css/                       样式
 │   ├── style.css              全站共用样式（颜色、按钮、弹窗、主题、精简模式）
-│   ├── wild.css               站点外壳补充（目录抽屉、首页卡片、设置面板）
 │   └── update-modal.css       版本更新弹窗专用（只在要弹公告时才加载）
 ├── js/
 │   ├── auth.js                登录弹窗、登录态检查、后台入口（连点标题 3 次）
 │   ├── admin.js               后台各模块逻辑（无效音乐ID管理 / 鸣谢（含赞助者） / 歌曲）
 │   ├── common.js              全站共用：弹窗、提示、主题、浏览器身份、更新公告
-│   ├── wild.js                站点外壳：目录抽屉、设置面板（页面已改用它）
 │   ├── turnstile.js           Cloudflare Turnstile 一次性通行证（没填 Site Key 就完全静默）
 │   └── ...                    其它页面脚本
 ├── data/
@@ -632,33 +630,34 @@ Cloudflare 面板 → Workers & Pages → 本项目 → **Settings → Enable ac
 
 ---
 
-## 附三：站点外壳（导航 / 设置 / 动效）
+## 附三：书卷层（章节 / 目录 / 设置）
 
-整站已去掉书卷层（章节 / 幕 / 阅读进度），页面统一加载 `js/wild.js`：顶栏放「目录」按钮，点开右侧目录抽屉
-（首页 / 宝库 / 法律 / 鸣谢）和设置面板；颜色继续使用 `css/style.css` 的宣纸 / 墨夜与朱砂 / 金令牌，网站图标与字标保持原样。
-`css/wild.css` 只补充新导航、首页卡片和设置面板的样式，不再覆盖主题令牌。旧 `js/book.js` 目前没有页面引用，留作回退备份。
+整站按「一本书」摆：**每页 = 一章，页内板块 = 幕**，右上角齿轮是「设置」，导航里的「目录」是全书目录
+（导航栏不再重复「首页 / 鸣谢 / 法律」——都收进目录，品牌 logo 就是回首页；旧链接在 JS 没跑起来时仍在，属于渐进增强），
+左下角常驻「← 返回第一章 · 雾起」（已经在首页时不显示）。
 
 | 东西 | 在哪 | 怎么改 |
 |---|---|---|
-| 导航页面表 | `js/wild.js` 的 `PAGES` | 每一项含 `key` / `label` / `href` / `sub` |
-| 设置面板的开关 | 同上 `SETTING_ROWS` | 一行一个开关：`key` 进 `PREFS`，`opts` 是选项 |
-| 外壳样式 | `css/wild.css` | 颜色全部引用 `style.css` 的令牌，深浅自动跟随 |
-| 首页卡片 / 特点分区 | `css/wild.css` 里 `.wild-home` 开头的规则 | 只影响首页，其它页面沿用原样式 |
+| 章名（第一章 · 雾起 …） | `js/book.js` 的 `CHAPTERS` | 改 `title` / `note`；`seal` 是题签上那个朱砂字 |
+| 全书目录 | 同上 `TOC` | 加一行 `{ file: 'xxx.html', key: 'xxx' }`，并在 `CHAPTERS` 里补同名条目 |
+| 幕号 | 自动：页面里每个 `.section-head` 依次编号 | 某块不想编号，给它加 `data-no-act` |
+| 设置面板的开关 | `js/book.js` 的 `ROWS` | 一行一个开关：`key` 进 `PREFS`，`opts` 是选项 |
+| 题签 / 目录 / 设置的外观 | `css/style.css` 第 15 节（书卷层） | 颜色照旧全走第 1 节的令牌，深浅自动跟随 |
 
 **偏好存在浏览器里**（`localStorage`，只在本机有效）：
 
 - `zm_prefs`：`{ theme, fx, texture, font }`，设置面板写它；
-- `zm_theme`：主题的旧 key。各页 `<head>` 里有一小段内联脚本读它做「首屏不闪」，`wild.js` 负责保持同步；
-- 老访客只存过 `zm_theme` 的，`wild.js` 第一次运行会沿用它，**不会丢选择**；
+- `zm_theme`：主题的旧 key。各页 `<head>` 里有一小段内联脚本读它做「首屏不闪」，`book.js` 负责保持同步；
+- 老访客只存过 `zm_theme` 的，`book.js` 第一次运行会把它迁进 `zm_prefs`，**不会丢选择**；
 - 「跟随系统」= 把 `zm_theme` 清掉，由系统的 `prefers-color-scheme` 决定。
 
 **动效档位与性能**：`完整 / 轻柔 / 关闭` 写进 `data-fx`。`关闭` 会把所有动画压到 0.01ms
 （和系统「减少动态效果」同一套写法，一次性淡入仍然落得下终态），并把粒子层、极光层从渲染树里拿掉。
-手机上默认仍按设备自动降级（≤768px、省流量、核数少）；只有**用户在设置里手动选过动效**才锁定档位
-（`wild.js` 写 `zm_fx_choice` 与 `window.__ZM_FX_LOCK`，`common.js` 的 `applyLiteMode` 会先看它）。
+手机上默认仍按设备自动降级（≤768px、省流量、核数少），但**用户在设置里手动选过就以用户为准**
+（`common.js` 的 `applyLiteMode` 会先看 `window.__ZM_FX_LOCK`）。
 
-**回退**：把各页的 `js/wild.js` 换回 `js/book.js`，移除各页对 `css/wild.css` 的引用，
-再 `git checkout -- css/style.css js/common.js`（把书卷层样式和 `applyTheme` / `applyLiteMode` 的守卫一起撤掉；功能建议文案也会回退）。
+**回退**：删掉 `js/book.js` 与各页那行 `<script src="js/book.js" defer>`，
+再 `git checkout -- css/style.css js/common.js`（把书卷层样式和 `applyTheme` / `applyLiteMode` 的守卫一起撤掉）。
 
 ## 附一：各功能的现状与约定
 

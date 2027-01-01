@@ -401,10 +401,10 @@ function initShareTriggers() {
    为什么有这一节（2026-11-23）：
      站主要开始收集玩家对网站功能的任何建议。首页原来那颗
      「🔗 分享本站」按钮改成「💡 功能建议」，点开是这个表单。
-   位置口径（与 js/wild.js 的页面表同步）：
-     · 涉及页面：首页 / Roblox ID 宝库 / 法律 / 鸣谢；也可以选「不限（整站）」；
-     · 首页再多一层「【卡片】」：Roblox ID 宝库 / 怀旧版 · 时光机；
-       页面里有 .section-head 的，会列出页面区域。
+   分类口径（与 js/book.js 的 CHAPTERS 同步）：
+     · 第几章：第一章 · 雾起 … 第四章 · 结草；也可以选「整站 / 不确定」；
+     · 第一章再多一层「【卡片】」：Roblox ID 宝库 / 怀旧版 · 时光机；
+       其它章节如果页面里有 .section-head，也会列出「第几幕」。
    数据流向：POST /api/suggestions/submit → D1 的 feature_suggestions 表
      → 后台「💡 功能建议」面板。公开页面不显示任何建议。
    隐私：只提交昵称 / 分类 / 正文；IP 只在服务端内存里做限速，不落库。
@@ -412,10 +412,10 @@ function initShareTriggers() {
      openSuggestModal；再把 index.html 那颗按钮改回 data-invite 即可。
    ============================================================ */
 const SUGGEST_CHAPTERS = [
-  { key: 'index', label: '首页' },
-  { key: 'roblox_music', label: 'Roblox ID 宝库' },
-  { key: 'law', label: '法律' },
-  { key: 'thanks', label: '鸣谢' }
+  { key: 'index', label: '第一章 · 雾起' },
+  { key: 'roblox_music', label: '第二章 · 拾穗' },
+  { key: 'law', label: '第三章 · 立规' },
+  { key: 'thanks', label: '第四章 · 结草' }
 ];
 
 /* 第一章那张卡片的顺序/名字从首页 #contentGrid 读，卡片改了不用改这里；
@@ -429,6 +429,14 @@ function currentSuggestChapter() {
   const seg = (location.pathname.split('/').pop() || 'index.html')
     .toLowerCase().replace(/\.html?$/i, '');
   return seg || 'index';
+}
+
+/* 与 book.js 的 han() 同一口径：第几幕最多到 99，够用 */
+function suggestHan(n) {
+  const s = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+  if (n <= 10) return s[n];
+  if (n < 20) return '十' + s[n - 10];
+  return String(n);
 }
 
 /* 当前页直接用 document；别的章节去同源拿 HTML 再解析。
@@ -465,36 +473,48 @@ function collectSuggestCards(doc) {
   return out;
 }
 
-/* 页面里的区域标题（.section-head），例如首页的「开始探索」「这个小站的特点」 */
-function collectSuggestSections(doc) {
+/* 章节里的「幕」：与 book.js 的 numberActs() 同一口径；
+   当前页的 DOM 已经编过号，直接读 .act-no，别的页面按顺序补。 */
+function collectSuggestActs(doc) {
   const out = [];
   doc.querySelectorAll('main .section-head').forEach(head => {
-    if (head.closest('.modal')) return;
+    if (head.closest('.modal') || head.hasAttribute('data-no-act')) return;
     const h = head.querySelector('h1, h2');
     if (!h) return;
-    const title = h.textContent.replace(/\s+/g, ' ').trim();
-    if (title) out.push(title);
+    const tag = head.querySelector('.act-no');
+    out.push({
+      no: tag ? tag.textContent.trim() : ('第' + suggestHan(out.length + 1) + '幕'),
+      title: h.textContent.trim()
+    });
   });
   return out;
 }
 
 async function collectSuggestPlaces(key) {
-  if (!key) return { cards: [], sections: [] };
+  if (!key) return { cards: [], acts: [] };
   try {
     const doc = await getSuggestChapterDoc(key);
     return {
       cards: key === 'index' ? collectSuggestCards(doc) : [],
-      sections: collectSuggestSections(doc)
+      acts: collectSuggestActs(doc)
     };
   } catch (e) {
-    /* 拿不到就只留「整页 / 不确定」——不挡提交 */
-    return { cards: [], sections: [] };
+    /* 拿不到就当这一章没有分幕，只留「整章 / 不确定」——不挡提交 */
+    return { cards: [], acts: [] };
   }
+}
+
+function currentSuggestActIndex() {
+  try {
+    const r = JSON.parse(localStorage.getItem('zm_read') || 'null');
+    if (r && r.page === currentSuggestChapter() && Number(r.act) > 0) return Number(r.act);
+  } catch (e) {}
+  return 0;
 }
 
 /* ---------- 功能建议的胶囊选择器（与纠错弹窗共用 .cat-picker 样式） ---------- */
 function suggestChapterLabel(key) {
-  if (!key) return '不限（整站）';
+  if (!key) return '整站 / 不确定';
   const meta = SUGGEST_CHAPTERS.find(c => c.key === key);
   return meta ? meta.label : key;
 }
@@ -509,7 +529,7 @@ function suggestSetPicker(kind, value) {
   if (textEl) {
     let label = want;
     if (kind === 'chapter') label = suggestChapterLabel(want);
-    else if (!want) label = (document.getElementById('suggestChapter') || {}).value ? '整页 / 不确定' : '不限（整站）';
+    else if (!want) label = (document.getElementById('suggestChapter') || {}).value ? '整章 / 不确定' : '不限（整站）';
     textEl.textContent = label;
     textEl.classList.toggle('is-empty', !want);
   }
@@ -583,14 +603,14 @@ function updateSuggestWhere() {
   if (!ch || !place || !hint) return;
 
   if (!ch.value) {
-    hint.textContent = '📍 这条建议会归到：不限（整站）';
+    hint.textContent = '📍 这条建议会归到：整站 / 不确定';
     return;
   }
   const chapterText = suggestChapterLabel(ch.value);
-  hint.textContent = '📍 这条建议会归到：' + chapterText + ' · ' + (place.value || '整页 / 不确定');
+  hint.textContent = '📍 这条建议会归到：' + chapterText + ' · ' + (place.value || '整章 / 不确定');
 }
 
-async function loadSuggestPlaces() {
+async function loadSuggestPlaces(prefillAct) {
   const chapterSel = document.getElementById('suggestChapter');
   const placeSel = document.getElementById('suggestPlace');
   const placeTrigger = document.getElementById('suggestPlaceTrigger');
@@ -605,13 +625,13 @@ async function loadSuggestPlaces() {
   if (placeTrigger) placeTrigger.disabled = true;
   placePanel.innerHTML = '';
   suggestSetPicker('place', '');
-  if (placeText) { placeText.textContent = '读取页面位置…'; placeText.classList.add('is-empty'); }
+  if (placeText) { placeText.textContent = '读取章节位置…'; placeText.classList.add('is-empty'); }
 
   const groups = await collectSuggestPlaces(key);
   if (seq !== suggestPlaceSeq) return;   /* 用户又切章了，丢弃这次结果 */
 
   placePanel.innerHTML = '';
-  placePanel.appendChild(suggestMakeChip('', key ? '整页 / 不确定' : '不限（整站）', 'is-blank'));
+  placePanel.appendChild(suggestMakeChip('', key ? '整章 / 不确定' : '不限（整站）', 'is-blank'));
 
   if (groups.cards.length) {
     const title = document.createElement('div');
@@ -623,18 +643,31 @@ async function loadSuggestPlaces() {
     });
   }
 
-  if (groups.sections.length) {
-    const secTitle = document.createElement('div');
-    secTitle.className = 'cat-panel-title';
-    secTitle.textContent = '页面区域';
-    placePanel.appendChild(secTitle);
-    groups.sections.forEach(titleText => {
-      placePanel.appendChild(suggestMakeChip(titleText, titleText, ''));
+  if (groups.acts.length) {
+    const title = document.createElement('div');
+    title.className = 'cat-panel-title';
+    title.textContent = '章内位置（第几幕）';
+    placePanel.appendChild(title);
+    groups.acts.forEach(act => {
+      placePanel.appendChild(suggestMakeChip(act.no + ' · ' + act.title, act.no + ' · ' + act.title, ''));
     });
   }
 
   if (placeTrigger) placeTrigger.disabled = false;
-  suggestSetPicker('place', '');
+
+  /* 默认带到「你正在读的那一幕」；只有刚打开弹窗时这么做，
+     手动切章节时保持「整章」，别把玩家拽到别的位置。 */
+  let chosen = '';
+  if (prefillAct && key === currentSuggestChapter()) {
+    const idx = currentSuggestActIndex();
+    if (idx > 0) {
+      const prefix = '第' + suggestHan(idx) + '幕';
+      const hit = [...placePanel.querySelectorAll('.cat-chip')].find(chip => chip.dataset.value.indexOf(prefix) === 0);
+      if (hit) chosen = hit.dataset.value;
+    }
+  }
+  suggestSetPicker('place', chosen);
+
   updateSuggestWhere();
 }
 
@@ -679,12 +712,12 @@ function buildSuggestModal() {
       <form id="suggestForm" novalidate>
         <div class="zb-suggest-grid">
           <div class="form-group">
-            <label id="suggestChapterLabel">涉及页面</label>
+            <label id="suggestChapterLabel">分类 · 第几章</label>
             <div class="cat-picker" id="suggestChapterPicker">
               <button type="button" class="cat-trigger" id="suggestChapterTrigger"
                       aria-haspopup="listbox" aria-expanded="false" aria-controls="suggestChapterPanel"
                       aria-labelledby="suggestChapterLabel suggestChapterText">
-                <span class="cat-trigger-value is-empty" id="suggestChapterText">不限（整站）</span>
+                <span class="cat-trigger-value is-empty" id="suggestChapterText">整站 / 不确定</span>
                 <span class="cat-chev" aria-hidden="true"></span>
               </button>
               <div class="cat-panel" id="suggestChapterPanel" role="listbox" aria-labelledby="suggestChapterLabel"></div>
@@ -692,12 +725,12 @@ function buildSuggestModal() {
             </div>
           </div>
           <div class="form-group">
-            <label id="suggestPlaceLabel">具体位置 <span class="zb-suggest-opt">选填 · 卡片 / 页面区域</span></label>
+            <label id="suggestPlaceLabel">具体位置 <span class="zb-suggest-opt">选填 · 卡片 / 第几幕</span></label>
             <div class="cat-picker" id="suggestPlacePicker">
               <button type="button" class="cat-trigger" id="suggestPlaceTrigger"
                       aria-haspopup="listbox" aria-expanded="false" aria-controls="suggestPlacePanel"
                       aria-labelledby="suggestPlaceLabel suggestPlaceText">
-                <span class="cat-trigger-value is-empty" id="suggestPlaceText">整页 / 不确定</span>
+                <span class="cat-trigger-value is-empty" id="suggestPlaceText">整章 / 不确定</span>
                 <span class="cat-chev" aria-hidden="true"></span>
               </button>
               <div class="cat-panel" id="suggestPlacePanel" role="listbox" aria-labelledby="suggestPlaceLabel"></div>
@@ -742,10 +775,10 @@ function buildSuggestModal() {
   `;
   document.body.appendChild(modal);
 
-  /* 涉及页面 → 胶囊面板（和纠错弹窗同一套 .cat-picker 样式）。 */
+  /* 分类 · 第几章 → 胶囊面板（和纠错弹窗同一套 .cat-picker 样式）。 */
   const chapterPanel = document.getElementById('suggestChapterPanel');
   chapterPanel.innerHTML = '';
-  chapterPanel.appendChild(suggestMakeChip('', '不限（整站）', 'is-blank'));
+  chapterPanel.appendChild(suggestMakeChip('', '整站 / 不确定', 'is-blank'));
   SUGGEST_CHAPTERS.forEach(c => chapterPanel.appendChild(suggestMakeChip(c.key, c.label, '')));
   suggestSetPicker('chapter', '');
 
@@ -866,8 +899,8 @@ async function openSuggestModal() {
   openModal('suggestModal');
 
   /* 先显示弹窗再异步补位置：即使网络慢，玩家也能马上开始填。
-     openModal 已经把焦点放到第一个可聚焦项（页面选择框），这里不再抢焦点。 */
-  await loadSuggestPlaces();
+     openModal 已经把焦点放到第一个可聚焦项（分类下拉），这里不再抢焦点。 */
+  await loadSuggestPlaces(true);
 }
 
 function initSuggestTriggers() {
@@ -1275,7 +1308,7 @@ function initSuggestTriggers() {
   }
 
   function applyLiteMode() {
-    /* 用户在「设置」里手动挑过动效档位就听他的（wild.js 会写 __ZM_FX_LOCK）；
+    /* 用户在「设置」里手动挑过动效档位就听他的（book.js 会写 __ZM_FX_LOCK）；
        没挑过才按设备自动降级 —— 否则手机上一选「完整」又被打回精简。 */
     if (window.__ZM_FX_LOCK) {
       document.documentElement.classList.toggle('lite', window.__ZM_FX_LOCK !== 'full');
