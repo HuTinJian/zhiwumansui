@@ -60,9 +60,10 @@
 │       ├── _time.js           时间格式化小工具
 │       ├── auth/              login.js（登录）/ check.js（登录态）/ logout.js（退出）
 │       ├── songs/             list.js / add.js / delete.js / clear.js / export.js / submit.js / submissions.js
+│       │                      _submission_review.js（快速投稿审核，与无效处理同判据）/ _submission_store.js（通过/驳回/删除 SQL）
 │       ├── quarantine/        list.js / import.js / delete.js（已下架名单，界面上叫「已下架」）
 │       ├── invalid/           report.js（访客上报）/ withdraw.js（撤销上报）/ list.js / mine.js / handle.js / verify.js（体检 ID 存不存在）
-│       │                      _actions.js（下架 / 驳回的共享 SQL）/ _audit.js（上报后的自动审核）
+│       │                      _invalid_actions.js（下架 / 驳回的共享 SQL）/ _invalid_audit.js（上报后的自动审核）
 │       ├── hot/               list.js（公开榜单）/ report.js（上报）/ delete.js（后台清榜）
 │       ├── notices/           mine.js（后台公告）
 │       ├── suggestions/       submit.js（公开提交）/ list.js / handle.js（后台）/ health.js（自检建表）/ _schema.js（自动建表）
@@ -71,9 +72,6 @@
 │       └── risk.js            风险弹窗版本
 ├── schema.sql                 D1 建表语句（**全新部署**跑这个）
 ├── migrations.sql             D1 增量迁移（**老库补字段**跑这个，见第五节）
-├── d1-drop-blog.sql           老库清理用：删掉早期遗留的五张表（全新部署不需要）
-├── d1-drop-visits.sql         老库清理用：删掉 visit_sources（2026-11-21 线上已执行，全新部署不需要）
-├── d1-add-feature-suggestions.sql  老库升级用：只建「功能建议」表 + 索引（可重复执行）
 ├── _headers                   Cloudflare Pages 静态资源响应头（安全头 + 缓存策略）
 ├── _redirects                 旧地址跳转：/sponsor、/support → 鸣谢页（301），/emergency/* → 首页（302）
 ├── robots.txt                 「请勿抓取」声明（挡规矩的 AI 采集爬虫，2026-10-05 新增）
@@ -1937,11 +1935,12 @@ D1 里还没有 `sponsor_regs` 表，代码部署后**必须**去 Cloudflare →
   赞助入口（爱发电）、赞助者底档与鸣谢名单保留。
 - **删除卡片游戏《临界 · 紧急调度》**：`emergency/` 整个目录、首页入口卡片、书卷层卡片映射、
   `_headers` 的 `/emergency/` 规则移除；`_redirects` 加 `/emergency / 302` 与 `/emergency/* / 302` 到首页。
-- **玩家投稿自动审核**：新增 `functions/api/songs/_auto_review.js` 与 `_submission_store.js`；
-  与无效上报自动审核共用 `invalid/_audit.js` 的判据：明确有效自动通过进 `songs_extra`，
-  明确无效标 `rejected`，限速/超时/401/5xx 或对照组不通时留 `pending` 给站长。
-  投稿提交后用 `waitUntil` 后台审核；后台「📥 玩家投稿」新增「🤖 自动审核」按钮（每次最多 10 条）。
+- **玩家投稿自动审核**：新增 `functions/api/songs/_submission_review.js` 与 `_submission_store.js`；
+  与「无效处理」共用 `invalid/verify.js` 的 `verifyOne` 判据（403/404 无效，200/206 有效，其余 unknown）；
+  提交接口同步返回审核结果并在弹窗展示通过 / 退回 / 待人工数量（不做矿车与人为延时）。
   已存在 `songs_extra` 的 ID 不覆盖歌名分类，只清投稿行；隔离区 ID 不通过。
+- **代码 / 仓库清理**：去掉矿车巡检的 CSS / HTML / JS；`invalid/_actions.js` / `_audit.js` 改名为
+  `_invalid_actions.js` / `_invalid_audit.js`；删除未被引用的品牌设计稿 / 二维码 / 旧 SQL 文件。
 - **音频发布日期**：`songs_extra` 新增 `published_at` 列（`migrations.sql` 第 11 组）；
   静态主库 + D1 的日期放在 `data/roblox_music_dates.json`（id → [官方发布日, 本站收录日]）；
   前台每个 ID 下方显示「📅 发布 YYYY-MM-DD · 收录 YYYY-MM-DD」，拿不到官方日期显示「未知」。

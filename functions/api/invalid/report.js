@@ -12,7 +12,7 @@ import {
   requireSameOrigin,
   turnstileRejection
 } from '../_utils.js';
-import { autoAuditInvalidReports } from './_audit.js';
+import { autoAuditInvalidReports } from './_invalid_audit.js';
 
 /* 音乐 ID 形态：1~32 位字母 / 数字 / 下划线 / 连字符 */
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,32}$/;

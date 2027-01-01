@@ -24,7 +24,7 @@
    ============================================================ */
 
 import { json, checkAuth, requireSameOrigin, readJsonBody } from '../_utils.js';
-import { removeIds, dismissIds } from './_actions.js';
+import { removeIds, dismissIds } from './_invalid_actions.js';
 
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,32}$/;
 
@@ -77,11 +77,11 @@ export async function onRequestPost(context) {
 
     if (action === 'remove') {
       /* 写 quarantine_admin + 清 songs_extra + 标记上报 + 通知上报者，
-         这一整套已经抽到 ./_actions.js，自动审核与后台手动下架共用。 */
+这一整套已经抽到 ./_invalid_actions.js，自动审核与后台手动下架共用。 */
       changed = await removeIds(env, ids);
     } else if (action === 'delete-records') {
       /* 结果语义保持不变：软删成 noted，歌本身不动；typeFilter 只处理对应那一类。
-         具体 SQL 在 ./_actions.js，自动审核驳回也走这里。 */
+具体 SQL 在 ./_invalid_actions.js，自动审核驳回也走这里。 */
       const rawType = String(body.type || '').trim();
       const typeFilter = rawType === 'info' ? 'info' : (rawType === 'invalid' ? 'invalid' : '');
       changed = await dismissIds(env, ids, typeFilter);

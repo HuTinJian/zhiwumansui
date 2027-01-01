@@ -22,7 +22,7 @@ import {
   requireSameOrigin,
   turnstileRejection
 } from '../_utils.js';
-import { autoReviewSubmissions } from './_auto_review.js';
+import { autoReviewSubmissions } from './_submission_review.js';
 
 /* 音乐 ID 形态：只收 9~20 位纯数字。
    真实的 Roblox 音频 ID 全是**纯数字**（data/roblox_music.json 里 4799 条实测
@@ -152,25 +152,24 @@ export async function onRequestPost(context) {
       else duplicates++;
     }
 
-    /* 新投稿交给后台自动审核：明确有效自动通过、明确无效自动驳回、不确定留待站长人工。
-       用 waitUntil 不拖慢访客提交；后台失败时投稿仍在 song_submissions 里，不会丢。
-       【回退办法】删掉下面这段与文件顶部的 import。 */
+    /* 新投稿同步快速审核（和「无效处理」同一套 verifyOne 判据）：
+       有效 → 直接进 songs_extra；无效 → 标 rejected；查不清 → 留 pending 等人工。
+       同步等结果是为了让前端立刻显示「通过 / 退回 / 待人工」；失败不丢投稿。
+       【回退办法】改回 waitUntil 并在前端去掉 review 展示即可。 */
+    let review = null;
     if (added > 0) {
       try {
         const ids = raw
           .map(item => String(item && item.id !== undefined && item.id !== null ? item.id : '').trim())
           .filter(id => ID_PATTERN.test(id));
-        const task = autoReviewSubmissions(env, { ids }).catch(err => {
-          console.error('[songs/submit] auto review failed', err);
-        });
-        if (typeof context.waitUntil === 'function') context.waitUntil(task);
-        else await task;
+        review = await autoReviewSubmissions(env, { ids });
       } catch (err) {
-        console.error('[songs/submit] auto review trigger', err);
+        console.error('[songs/submit] auto review failed', err);
+        review = { checked: 0, valid: 0, invalid: 0, unknown: 0, approved: 0, rejected: 0, existing: 0, items: [], error: true };
       }
     }
 
-    return json({ ok: true, added, duplicates });
+    return json({ ok: true, added, duplicates, review });
   } catch (err) {
     console.error('[songs/submit]', err);
     return json({ ok: false, error: 'server error' }, 500);

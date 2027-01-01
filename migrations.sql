@@ -30,7 +30,7 @@
 --     kind / avatar / edited_at …）。玩家社区已经整个删除：
 --   前端页面、functions/api/blog/* 接口、后台管理面板、D1 表都不要了，
 --   所以那些语句从这里一并删掉 —— 免得哪天照着重跑，又把表建回来。
---   老库里已经建好的那五张表，按《d1-drop-blog.sql》里的语句 DROP 掉即可。
+--   老库里已经建好的那五张表，直接执行 DROP TABLE（见本文件第 6 组）。
 --
 --   反馈功能整体下线：feedback.html、functions/api/feedback* 全部删除，
 --   feedback 表保留仅供考古（不读不写，也不要 DROP）。

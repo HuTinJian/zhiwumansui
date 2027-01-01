@@ -104,7 +104,7 @@ function sleep(ms) {
 }
 
 /* 发一次请求，超时/网络错误返回 null。
-   导出给 _audit.js 的自动审核用（两处判据必须共用同一套上游请求）。 */
+导出给 _invalid_audit.js 的自动审核用（两处判据必须共用同一套上游请求）。 */
 export async function fetchAssetDetails(id) {
   try {
     return await fetch(ROBLOX_ASSET_API + encodeURIComponent(id) + '/details', {

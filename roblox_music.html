@@ -1447,16 +1447,15 @@
     }
 
     /* ============================================================
-       🛰️ 「无效处理」检查弹窗（#invalidCheckModal）
+       🛰️ 检查弹窗（#invalidCheckModal 无效处理 / #submitReviewModal 投稿审核）
        ------------------------------------------------------------
-       不是普通转圈：上面像素矿车沿铁轨穿过 4 个站台，下面进度 / 百分比 / 逐条日志。
-       颜色全部走全站变量（墨 / 金 / 朱砂 / 青瓷），浅色深色自动跟随；
-       动画只有矿车轮子、尘土、站台灯、进度流光和日志滑入，低配机也不吃力。
-       【回退办法】删掉本段 + 弹窗 HTML + js 里 runInvalidCheck / icm* 一组函数即可。
+       简洁进度条版：只展示当前阶段和结论，不做矿车 / 日志 / 人为延时；
+       校验网络一返回就结束，速度取决于 Roblox 接口本身。
        ============================================================ */
-    #invalidCheckModal .modal-content.icm-content {
-      max-width: min(600px, 94vw);
-      width: min(600px, 94vw);
+    #invalidCheckModal .modal-content.icm-content,
+    #submitReviewModal .modal-content.icm-content {
+      max-width: min(520px, 94vw);
+      width: min(520px, 94vw);
       padding: 24px 24px 18px;
     }
     .icm-head { flex: 0 0 auto; }
@@ -1476,17 +1475,17 @@
       height: 7px;
       border-radius: 50%;
       background: var(--gold);
-      animation: icmDot 1.6s ease-out infinite;
     }
-    #invalidCheckTitle {
-      font-size: 1.22rem;
+    #invalidCheckTitle,
+    #submitReviewTitle {
+      font-size: 1.2rem;
       line-height: 1.4;
       margin-bottom: 6px;
       color: var(--primary-ink);
-      transition: color var(--dur) var(--ease-soft);
+      transition: color 0.2s ease;
     }
-    /* 这条 p 要盖过 .modal-content p 的 20px 下边距与 pre-wrap */
-    #invalidCheckModal .icm-sub {
+    #invalidCheckModal .icm-sub,
+    #submitReviewModal .icm-sub {
       display: flex;
       flex-wrap: wrap;
       align-items: baseline;
@@ -1496,303 +1495,21 @@
       margin-bottom: 16px;
       white-space: normal;
     }
-    #invalidCheckModal .icm-sub b {
+    #invalidCheckModal .icm-sub b,
+    #submitReviewModal .icm-sub b {
       font-family: var(--font-mono);
       font-size: 0.86rem;
       letter-spacing: 0.5px;
       color: var(--primary-ink);
       word-break: break-all;
     }
-
-    /* 巡检终端：上面是像素矿车场景，下面是 HUD */
-    .icm-console {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      padding: 14px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      background:
-        linear-gradient(180deg, rgba(var(--ink-rgb), 0.045), rgba(var(--ink-rgb), 0) 58%),
-        var(--bg-soft);
-      overflow: hidden;
-    }
-    /* CRT 扫描线：极淡，只在终端底上，不挡内容 */
-    .icm-console::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background: repeating-linear-gradient(
-        180deg,
-        rgba(var(--ink-rgb), 0.035) 0 1px,
-        transparent 1px 3px
-      );
-      opacity: 0.65;
-    }
-    /* ---------- A-2 像素矿车场景 ---------- */
-    .icm-scene {
-      position: relative;
-      z-index: 1;
-      height: 128px;
-      border: 1px solid rgba(var(--ink-rgb), 0.14);
-      border-radius: 8px;
-      overflow: hidden;
-      image-rendering: pixelated;
-      background:
-        radial-gradient(ellipse at 50% 118%, rgba(var(--gold-rgb), 0.22), transparent 62%),
-        linear-gradient(180deg, rgba(var(--ink-rgb), 0.06), rgba(var(--ink-rgb), 0.015));
-      box-shadow: inset 0 0 34px rgba(var(--ink-rgb), 0.16);
-    }
-    /* 矿洞顶梁：一排像素木梁 */
-    .icm-scene::before {
-      content: "";
-      position: absolute;
-      inset: 0 0 auto 0;
-      height: 12px;
-      border-bottom: 2px solid rgba(var(--gold-rgb), 0.22);
-      background:
-        repeating-linear-gradient(90deg, rgba(var(--gold-rgb), 0.34) 0 8px, transparent 8px 18px),
-        rgba(var(--ink-rgb), 0.16);
-      opacity: 0.7;
-    }
-    /* 向后飞的地面线，速度感 */
-    .icm-rush {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 24px;
-      height: 38px;
-      opacity: 0.45;
-      background: repeating-linear-gradient(90deg, transparent 0 18px, rgba(var(--ink-rgb), 0.16) 18px 21px);
-      animation: icmRush 0.65s linear infinite;
-    }
-    /* 左侧矿洞入口：阶梯状像素拱门 */
-    .icm-tunnel {
-      position: absolute;
-      left: 0;
-      bottom: 16px;
-      width: 54px;
-      height: 64px;
-      z-index: 1;
-      background: rgba(var(--ink-rgb), 0.34);
-      clip-path: polygon(0 100%, 0 35%, 9% 35%, 9% 20%, 26% 20%, 26% 9%, 74% 9%, 74% 20%, 91% 20%, 91% 35%, 100% 35%, 100% 100%);
-      box-shadow: inset 0 0 0 3px rgba(var(--gold-rgb), 0.18);
-    }
-    /* 铁轨：上下两根钢轨 + 枕木 */
-    .icm-rail {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 16px;
-      height: 16px;
-      z-index: 2;
-    }
-    .icm-rail::before,
-    .icm-rail::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      height: 3px;
-      background: var(--border-strong);
-      box-shadow: 0 1px 0 rgba(var(--ink-rgb), 0.22);
-    }
-    .icm-rail::before { bottom: 10px; }
-    .icm-rail::after { bottom: 2px; }
-    .icm-sleepers {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 8px;
-      background: repeating-linear-gradient(90deg, transparent 0 14px, var(--border-strong) 14px 18px);
-      opacity: 0.75;
-    }
-    /* 4 个站台：灯亮 = 这一段已经跑过 */
-    .icm-station {
-      position: absolute;
-      bottom: 32px;
-      transform: translateX(-50%);
-      z-index: 3;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-      width: 18px;
-      font-family: var(--font-mono);
-      font-size: 0.5rem;
-      color: var(--text-muted);
-      transition: color var(--dur) var(--ease-soft);
-    }
-    .icm-station.s1 { left: 18%; }
-    .icm-station.s2 { left: 38%; }
-    .icm-station.s3 { left: 58%; }
-    .icm-station.s4 { left: 78%; }
-    .icm-station .icm-lamp {
-      display: block;
-      width: 9px;
-      height: 9px;
-      background: rgba(var(--ink-rgb), 0.20);
-      border: 1px solid rgba(var(--ink-rgb), 0.30);
-      transition: background var(--dur) var(--ease-soft), box-shadow var(--dur) var(--ease-soft);
-    }
-    .icm-station .icm-post {
-      display: block;
-      width: 3px;
-      height: 15px;
-      background: rgba(var(--ink-rgb), 0.26);
-    }
-    .icm-station b {
-      font-weight: 400;
-      opacity: 0.65;
-      line-height: 1;
-    }
-    .icm-station.lit { color: var(--gold-ink); }
-    .icm-station.lit .icm-lamp {
-      background: var(--gold);
-      border-color: var(--gold-ink);
-      box-shadow: 0 0 10px rgba(var(--gold-rgb), 0.75);
-    }
-    .icm-station.active .icm-lamp { animation: icmLamp 0.9s steps(2) infinite; }
-    /* 小矿车 */
-    .icm-cart {
-      position: absolute;
-      left: 6%;
-      bottom: 26px;
-      z-index: 4;
-      width: 38px;
-      height: 30px;
-      transform: translateX(-50%);
-      transition: left 0.28s linear;
-    }
-    .icm-cart-body {
-      position: absolute;
-      left: 2px;
-      bottom: 9px;
-      display: block;
-      width: 34px;
-      height: 15px;
-      background: var(--primary);
-      border: 2px solid var(--gold);
-      box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18);
-    }
-    /* 车斗里的金矿：三块像素 */
-    .icm-cart-body::before {
-      content: "";
-      position: absolute;
-      left: 4px;
-      top: -7px;
-      width: 8px;
-      height: 6px;
-      background: var(--gold);
-      box-shadow: 10px -3px 0 var(--gold), 20px 1px 0 var(--gold-light), 6px 1px 0 var(--gold-light);
-    }
-    .icm-wheel {
-      position: absolute;
-      bottom: 0;
-      display: block;
-      width: 9px;
-      height: 9px;
-      background: var(--primary-ink);
-      border: 2px solid var(--gold);
-      animation: icmWheel 0.5s steps(4) infinite;
-    }
-    .icm-wheel.w1 { left: 5px; }
-    .icm-wheel.w2 { right: 5px; }
-    .icm-dust {
-      position: absolute;
-      bottom: 2px;
-      left: -5px;
-      width: 4px;
-      height: 4px;
-      background: rgba(var(--gold-rgb), 0.7);
-      animation: icmDust 0.6s steps(3) infinite;
-    }
-    .icm-dust.d2 { left: -11px; animation-delay: 0.15s; opacity: 0.7; }
-    .icm-dust.d3 { left: -17px; animation-delay: 0.3s; opacity: 0.45; }
-    /* 终点宝箱：只有「确认无效」才开盖 */
-    .icm-chest {
-      position: absolute;
-      right: 3.5%;
-      bottom: 32px;
-      z-index: 3;
-      width: 30px;
-      height: 20px;
-      background: var(--gold-strong);
-      border: 2px solid var(--gold-ink);
-      box-shadow: 0 2px 0 rgba(var(--ink-rgb), 0.25);
-    }
-    .icm-chest::before {
-      content: "";
-      position: absolute;
-      left: -2px;
-      top: -9px;
-      width: 30px;
-      height: 10px;
-      background: var(--gold);
-      border: 2px solid var(--gold-ink);
-      transform-origin: left bottom;
-      transition: transform 0.3s var(--ease-bounce);
-    }
-    .icm-chest::after {
-      content: "";
-      position: absolute;
-      left: 11px;
-      top: 2px;
-      width: 4px;
-      height: 7px;
-      background: var(--primary-ink);
-    }
-    .icm-content.is-ok .icm-chest::before { transform: translateY(-7px) rotate(-12deg); }
-    .icm-content.is-ok .icm-chest { box-shadow: 0 0 18px rgba(var(--gold-rgb), 0.8); }
-    .icm-content.is-fail .icm-scene { box-shadow: inset 0 0 0 1px var(--danger-light), inset 0 0 34px rgba(var(--ink-rgb), 0.16); }
-    .icm-content.is-ok .icm-wheel,
-    .icm-content.is-warn .icm-wheel,
-    .icm-content.is-fail .icm-wheel,
-    .icm-content.is-ok .icm-dust,
-    .icm-content.is-warn .icm-dust,
-    .icm-content.is-fail .icm-dust { animation-play-state: paused; }
-    .icm-content.is-ok .icm-rush,
-    .icm-content.is-warn .icm-rush,
-    .icm-content.is-fail .icm-rush { animation-play-state: paused; opacity: 0.18; }
-    .icm-scene-label {
-      position: absolute;
-      right: 9px;
-      top: 16px;
-      z-index: 5;
-      font-family: var(--font-mono);
-      font-size: 0.52rem;
-      letter-spacing: 1.6px;
-      text-transform: uppercase;
-      color: var(--gold-ink);
-      opacity: 0.9;
-    }
-    .icm-scene-label::before {
-      content: "";
-      display: inline-block;
-      width: 4px;
-      height: 4px;
-      margin-right: 5px;
-      background: var(--gold);
-      vertical-align: 1px;
-      animation: icmLamp 1s steps(2) infinite;
-    }
-    .icm-content.is-ok .icm-scene-label { color: var(--accent-mist); }
-    .icm-content.is-warn .icm-scene-label { color: var(--gold-ink); }
-    .icm-content.is-fail .icm-scene-label { color: var(--danger); }
-
-    /* HUD：进度 / 日志 */
-    .icm-hud { min-width: 0; z-index: 1; }
-
     .icm-bar-row {
       display: flex;
       align-items: baseline;
       justify-content: space-between;
       gap: 8px;
       margin-bottom: 5px;
-      font-size: 0.76rem;
+      font-size: 0.78rem;
     }
     .icm-phase { color: var(--text); font-weight: 600; }
     .icm-pct {
@@ -1815,173 +1532,63 @@
       width: 0%;
       border-radius: 999px;
       background: linear-gradient(90deg, var(--gold), var(--accent));
-      box-shadow: 0 0 8px rgba(var(--gold-rgb), 0.45);
-      transition: width 0.35s var(--ease-soft);
+      transition: width 0.18s ease;
     }
-    .icm-bar-fill::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: repeating-linear-gradient(
-        115deg,
-        rgba(255, 255, 255, 0.22) 0 6px,
-        rgba(255, 255, 255, 0) 6px 14px
-      );
-      animation: icmBarShine 0.9s linear infinite;
-    }
-    .icm-bar-ticks {
-      position: absolute;
-      inset: 0;
-      background: repeating-linear-gradient(
-        90deg,
-        transparent 0 calc(25% - 1px),
-        rgba(var(--ink-rgb), 0.25) calc(25% - 1px) 25%
-      );
-      pointer-events: none;
-    }
-    .icm-log {
-      list-style: none;
-      margin: 9px 0 0;
-      padding: 7px 9px;
-      height: 84px;
-      overflow: hidden;
-      border-radius: 9px;
-      border: 1px solid rgba(var(--ink-rgb), 0.10);
-      background: rgba(var(--ink-rgb), 0.035);
-      font-family: var(--font-mono);
-      font-size: 0.67rem;
-      line-height: 1.55;
-      color: var(--text);
-    }
-    .icm-log-item {
-      display: flex;
-      gap: 6px;
-      animation: icmLogIn 0.3s var(--ease-out) both;
-    }
-    .icm-log-item::before {
-      content: "›";
-      color: var(--gold-ink);
-      flex: 0 0 auto;
-    }
-    .icm-log-item.ok { color: var(--accent-mist); }
-    .icm-log-item.warn { color: var(--gold-ink); }
-    .icm-log-item.fail { color: var(--danger); }
-    .icm-log-item.muted { color: var(--text-muted); }
-
-    /* 结果块：按 ok / warn / fail 换边框和底色 */
     .icm-result {
+      margin-top: 14px;
+      padding: 11px 13px;
       display: flex;
       flex-direction: column;
       gap: 3px;
-      margin-top: 14px;
-      padding: 10px 13px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
       border-left: 3px solid var(--gold);
+      border-radius: var(--radius-sm);
       background: var(--bg-soft);
-      font-size: 0.82rem;
-      line-height: 1.65;
-      animation: icmLogIn 0.28s var(--ease-out) both;
+      border-top: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
     }
     .icm-result[hidden] { display: none; }
     .icm-result b { font-size: 0.88rem; color: var(--primary-ink); }
-    .icm-result span { color: var(--text); white-space: pre-line; }
+    .icm-result span { color: var(--text); white-space: pre-line; font-size: 0.82rem; line-height: 1.6; }
     .icm-result[data-tone="ok"] { border-left-color: var(--accent-mist); background: var(--accent-mist-soft); }
     .icm-result[data-tone="ok"] b { color: var(--accent-mist); }
     .icm-result[data-tone="warn"] { border-left-color: var(--gold); background: var(--gold-bg); }
     .icm-result[data-tone="warn"] b { color: var(--gold-ink); }
     .icm-result[data-tone="fail"] { border-left-color: var(--danger); background: var(--danger-bg); }
     .icm-result[data-tone="fail"] b { color: var(--danger); }
-
-    /* 检测到「仍然有效」时的二次确认区：默认隐藏，只在需要访客表态时出现 */
     .icm-decide {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
       margin-top: 12px;
-      padding: 11px 13px;
-      border: 1px dashed var(--gold);
-      border-radius: 10px;
-      background: var(--gold-bg);
-      animation: icmLogIn 0.28s var(--ease-out) both;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-soft);
     }
     .icm-decide[hidden] { display: none; }
     #invalidCheckModal .icm-decide-q {
-      margin: 0;
-      font-size: 0.85rem;
-      line-height: 1.7;
-      color: var(--text);
+      margin: 0 0 10px;
+      font-size: 0.82rem;
+      line-height: 1.65;
       white-space: normal;
     }
-    .icm-decide-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      justify-content: flex-end;
-    }
-    .icm-decide-actions .btn {
-      font-size: 0.82rem;
-      padding: 7px 14px;
-    }
-
-    /* 结束态：标题换色（矿车 / 宝箱的状态在 .icm-scene 那一段里） */
-    .icm-content.is-ok #invalidCheckTitle { color: var(--accent-mist); }
-    .icm-content.is-warn #invalidCheckTitle { color: var(--gold-ink); }
-    .icm-content.is-fail #invalidCheckTitle { color: var(--danger); }
-
+    .icm-decide-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .icm-decide-actions .btn { font-size: 0.8rem; padding: 7px 14px; }
+    .icm-content.is-ok #invalidCheckTitle,
+    .icm-content.is-ok #submitReviewTitle { color: var(--accent-mist); }
+    .icm-content.is-warn #invalidCheckTitle,
+    .icm-content.is-warn #submitReviewTitle { color: var(--gold-ink); }
+    .icm-content.is-fail #invalidCheckTitle,
+    .icm-content.is-fail #submitReviewTitle { color: var(--danger); }
     .icm-actions { margin-top: 14px; }
-    #invalidCheckModal .btn[disabled] { opacity: 0.55; cursor: progress; }
-
-    @keyframes icmWheel { to { transform: rotate(360deg); } }
-    @keyframes icmDust {
-      0% { opacity: 0.7; transform: translate(0, 0); }
-      100% { opacity: 0; transform: translate(-10px, 2px); }
-    }
-    @keyframes icmRush { to { transform: translateX(-21px); } }
-    @keyframes icmLamp {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.3; }
-    }
-    @keyframes icmDot {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(var(--gold-rgb), 0.45); }
-      50% { box-shadow: 0 0 0 5px rgba(var(--gold-rgb), 0); }
-    }
-    @keyframes icmBarShine { to { transform: translateX(16px); } }
-    @keyframes icmLogIn {
-      from { opacity: 0; transform: translateX(-6px); }
-      to { opacity: 1; transform: translateX(0); }
-    }
-
+    #invalidCheckModal .btn[disabled],
+    #submitReviewModal .btn[disabled] { opacity: 0.55; cursor: progress; }
     @media (max-width: 560px) {
-      #invalidCheckModal .modal-content.icm-content {
-        max-width: 94vw;
-        width: 94vw;
-        padding: 18px 15px 14px;
-      }
-      .icm-console {
-        gap: 9px;
-        padding: 10px;
-      }
-      .icm-scene { height: 106px; }
-      .icm-cart { width: 32px; height: 26px; bottom: 24px; }
-      .icm-cart-body { width: 28px; height: 13px; }
-      .icm-wheel { width: 8px; height: 8px; }
-      .icm-wheel.w1 { left: 4px; }
-      .icm-wheel.w2 { right: 4px; }
-      .icm-station { bottom: 28px; width: 16px; font-size: 0.46rem; }
-      .icm-station .icm-post { height: 12px; }
-      .icm-rail { bottom: 14px; }
-      .icm-rush { bottom: 22px; }
-      .icm-chest { right: 4%; bottom: 28px; width: 24px; height: 17px; }
-      .icm-chest::before { left: -2px; top: -7px; width: 24px; height: 8px; }
-      .icm-chest::after { left: 9px; top: 2px; height: 6px; }
-      .icm-scene-label { top: 14px; right: 7px; font-size: 0.46rem; }
-      .icm-log { height: 72px; font-size: 0.62rem; }
-      #invalidCheckTitle { font-size: 1.08rem; }
+      #invalidCheckModal .modal-content.icm-content,
+      #submitReviewModal .modal-content.icm-content { padding: 18px 15px 14px; }
+      #invalidCheckTitle,
+      #submitReviewTitle { font-size: 1.08rem; }
       .icm-decide-actions { flex-direction: column-reverse; }
       .icm-decide-actions .btn { width: 100%; }
     }
-  
 </style>
 </head>
 <body>
@@ -2161,65 +1768,25 @@
     </div>
   </div>
 
-  <!-- 🛰️ 「无效处理」检查弹窗：点「🚫 无效处理」后先开它，把一次真实的上报跑成一段看得见的扫描流程。
-       作用有两个：① 挡住「连点好几下」—— 打开时全站 .btn-invalid 一起 disabled，直到流程结束；
-       ② 把「检测 / 上报」的真实进度一条条打出来，访客不会以为点了没反应。
-       弹窗不给 ESC / 遮罩关闭（data-no-esc），加载中也没有可点的按钮；只有出结果后才放行「完成」。
-       【回退办法】删掉这个弹窗、页面底部的 #invalidCheckModal 样式块、以及 js 里的 runInvalidCheck 与 icm* 一组函数，
-       并把 toggleInvalidReport 里「没报过 → runInvalidCheck(btn)」改回原来的 sendInvalidReport 分支。 -->
+  <!-- 🛰️ 检查弹窗（无效处理 / 投稿审核共用样式）：简洁进度条，去掉了矿车与人为延时。 -->
   <div class="modal" id="invalidCheckModal" data-no-esc="true">
     <div class="modal-content icm-content" role="document">
       <div class="icm-head">
-        <span class="icm-eyebrow"><i class="icm-dot"></i> ROBLOX · 音频资产巡检</span>
-        <h2 id="invalidCheckTitle">正在检查ID是否无效中...</h2>
+        <span class="icm-eyebrow"><i class="icm-dot"></i> ROBLOX · 音频资产检查</span>
+        <h2 id="invalidCheckTitle">正在检查此ID是否无效…</h2>
         <p class="icm-sub">目标 ID：<b id="invalidCheckId">—</b></p>
       </div>
-
-      <div class="icm-console" id="invalidCheckConsole">
-        <!-- A-2 像素矿车：小矿车沿铁轨穿过 4 个站台，进度 = 车走了多远；
-             站台灯由 icmPaintScene() 按进度点亮，终点宝箱只在「确认无效」后打开。 -->
-        <div class="icm-scene" id="invalidCheckScene" aria-hidden="true">
-          <span class="icm-scene-label" id="invalidCheckSceneLabel">MINING</span>
-          <span class="icm-rush"></span>
-          <span class="icm-tunnel"></span>
-          <span class="icm-rail"><i class="icm-sleepers"></i></span>
-          <span class="icm-station s1"><i class="icm-lamp"></i><i class="icm-post"></i><b>01</b></span>
-          <span class="icm-station s2"><i class="icm-lamp"></i><i class="icm-post"></i><b>02</b></span>
-          <span class="icm-station s3"><i class="icm-lamp"></i><i class="icm-post"></i><b>03</b></span>
-          <span class="icm-station s4"><i class="icm-lamp"></i><i class="icm-post"></i><b>04</b></span>
-          <span class="icm-chest"></span>
-          <span class="icm-cart" id="invalidCheckCart">
-            <i class="icm-cart-body"></i>
-            <i class="icm-wheel w1"></i>
-            <i class="icm-wheel w2"></i>
-            <i class="icm-dust d1"></i>
-            <i class="icm-dust d2"></i>
-            <i class="icm-dust d3"></i>
-          </span>
-        </div>
-
-        <div class="icm-hud">
-
-          <div class="icm-bar-row">
-            <span class="icm-phase" id="invalidCheckPhase">锁定目标</span>
-            <b class="icm-pct" id="invalidCheckPct">0%</b>
-          </div>
-          <div class="icm-bar" role="progressbar" aria-label="检查进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <span class="icm-bar-fill" id="invalidCheckBar"></span>
-            <span class="icm-bar-ticks" aria-hidden="true"></span>
-          </div>
-          <ul class="icm-log" id="invalidCheckLog" aria-live="polite"></ul>
-        </div>
+      <div class="icm-bar-row">
+        <span class="icm-phase" id="invalidCheckPhase">正在检查…</span>
+        <b class="icm-pct" id="invalidCheckPct">0%</b>
       </div>
-
+      <div class="icm-bar" role="progressbar" aria-label="检查进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <span class="icm-bar-fill" id="invalidCheckBar"></span>
+      </div>
       <div class="icm-result" id="invalidCheckResult" role="status" aria-live="polite" hidden>
         <b id="invalidCheckResultTitle"></b>
         <span id="invalidCheckResultText"></span>
       </div>
-
-      <!-- 检测发现「还能正常播放」时，先不显示结果，只问一句要不要坚持上报；
-           访客选完才由 icmSettle() 把检测结果拿出来，避免「我是不是瞎报被发现了」的对抗感。
-           两颗按钮由 js 的 icmAskDecision() 接管。 -->
       <div class="icm-decide" id="invalidCheckDecide" hidden>
         <p class="icm-decide-q" id="invalidCheckDecideQ">你确定这个 ID 对你确实完全放不出声吗？如果只是刚才卡了一下，选「先不报了」就好。</p>
         <div class="icm-decide-actions">
@@ -2227,9 +1794,33 @@
           <button type="button" class="btn btn-primary" id="invalidCheckInsist">我确定它是无效的</button>
         </div>
       </div>
-
       <div class="modal-actions icm-actions">
         <button type="button" class="btn btn-primary" id="invalidCheckClose" disabled>检查中…</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ➕ 添加歌曲ID 的快速审核弹窗：和无效处理同一套 Roblox 判据，同步返回结果，不做动画延时。 -->
+  <div class="modal" id="submitReviewModal" data-no-esc="true">
+    <div class="modal-content icm-content" role="document">
+      <div class="icm-head">
+        <span class="icm-eyebrow"><i class="icm-dot"></i> ROBLOX · 投稿审核</span>
+        <h2 id="submitReviewTitle">正在审核投稿…</h2>
+        <p class="icm-sub" id="submitReviewSub">—</p>
+      </div>
+      <div class="icm-bar-row">
+        <span class="icm-phase" id="submitReviewPhase">正在检查 ID…</span>
+        <b class="icm-pct" id="submitReviewPct">0%</b>
+      </div>
+      <div class="icm-bar" role="progressbar" aria-label="审核进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <span class="icm-bar-fill" id="submitReviewBar"></span>
+      </div>
+      <div class="icm-result" id="submitReviewResult" role="status" aria-live="polite" hidden>
+        <b id="submitReviewResultTitle"></b>
+        <span id="submitReviewResultText"></span>
+      </div>
+      <div class="modal-actions icm-actions">
+        <button type="button" class="btn btn-primary" id="submitReviewClose" disabled>审核中…</button>
       </div>
     </div>
   </div>
@@ -2295,7 +1886,7 @@
         <input type="text" id="submitSongName" maxlength="100" placeholder="例如：晴天" autocomplete="off">
         <!-- 游客投稿分类固定只有「🧩 玩家提供」；不再挑分类、不填类型/说明，只留歌名 + ID（后台也只按玩家提供入库）。【回退办法】从 git 历史恢复原来的 <select id="submitSongCategory">、<input id="submitSongGenre">、<textarea id="submitSongNote"> 三块，并恢复 js 里 fillSubmitCategories() 的调用。 -->
         <p class="myrep-note submit-cat-fixed">分类：<b>🧩 玩家提供</b></p>
-        <label for="submitSongIds">歌曲 ID（一行一个，最多 20 个）</label>
+        <label for="submitSongIds">歌曲 ID（一行一个，最多 10 个）</label>
         <textarea id="submitSongIds" rows="3" placeholder="例如：&#10;1876950732&#10;1441450732"></textarea>
       </div>
       <div class="modal-actions">
@@ -3911,103 +3502,43 @@ const AUX_TIMEOUT = 700;
     }
 
     /* ============================================================
-       🛰️ 「无效处理」的检查弹窗（2026-11-29）
+       🛰️ 「无效处理」检查弹窗（简化快速版）
        ------------------------------------------------------------
-       站主要求：点「🚫 无效处理」后先弹「正在检查ID是否无效中...」，
-       下面像游戏一样转起来并实时打出加载内容；顺便把「连点好几下」挡住。
-       真正跑的事情只有两件，而且都是真的：
-         ① verifyMusicId(id) —— 走 /api/invalid/verify 问 Roblox 音频取件接口；
-         ② sendInvalidReport([...]) —— 原来的上报接口。
-       进度条 / 日志只是这两件事的可视化外壳：网络快时按最短 1.7s 放慢节奏，
-       网络慢时如实停在当前段等结果，不会先冲到 100% 再假装失败。
-       【回退办法】删掉本段 + 弹窗 HTML + 样式，并把 toggleInvalidReport 末尾
-       的 runInvalidCheck(btn) 改回原来的 sendInvalidReport 分支。
+       只做两件真事：verifyMusicId（问 Roblox；查不清立刻自动复查一次）
+       + sendInvalidReport（上报）。没有矿车 / 日志 / 人为等待，网络返回即出结论。
+       连点锁与最短展示都取消，只保留关窗后 500ms 冷却。
+       【回退办法】从 git 历史恢复本段与弹窗 DOM / 样式即可。
        ============================================================ */
-    const INVALID_CHECK_MIN_MS = 1700;      /* 最短展示时长（毫秒）：太快会像闪一下，让人以为没反应 */
-    const INVALID_CHECK_COOLDOWN_MS = 700;  /* 关窗后的冷却：防止刚关就再点 */
+    const INVALID_CHECK_COOLDOWN_MS = 500;
     let invalidBusy = false;
-    let invalidCheckPump = 0;
     let invalidCheckAutoClose = 0;
-    let invalidCheckProgress = 0;
-    let invalidCheckCap = 0;
-    let invalidCheckStartedAt = 0;
     let invalidCooldownUntil = 0;
-    let invalidCheckDecisionResolve = null;   /* 「仍要上报 / 先不报了」的挂起 Promise */
+    let invalidCheckDecisionResolve = null;
 
     function icmById(id) { return document.getElementById(id); }
-    function icmSleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
 
-    /* 进度条：数字与宽度一起走，同时更新 aria-valuenow */
     function icmSetProgress(value) {
       const v = Math.max(0, Math.min(100, value));
-      invalidCheckProgress = v;
       const bar = icmById('invalidCheckBar');
       const pct = icmById('invalidCheckPct');
       const box = document.querySelector('#invalidCheckModal .icm-bar');
       if (bar) bar.style.width = v.toFixed(1) + '%';
       if (pct) pct.textContent = Math.round(v) + '%';
       if (box) box.setAttribute('aria-valuenow', String(Math.round(v)));
-      icmPaintScene(v);
     }
-
-    /* 像素矿车：车沿铁轨走，到站台就点灯；四个站台对应四段。
-       车头位置按 6%~84% 映射，终点停在宝箱左侧，不会压住宝箱。 */
-    function icmPaintScene(value) {
-      const v = Math.max(0, Math.min(100, value));
-      const cart = icmById('invalidCheckCart');
-      if (cart) cart.style.left = (6 + v * 0.78).toFixed(2) + '%';
-      const thresholds = [20, 45, 70, 90];
-      const stations = document.querySelectorAll('#invalidCheckScene .icm-station');
-      stations.forEach((el, i) => {
-        const threshold = thresholds[i] === undefined ? 100 : thresholds[i];
-        const prev = i === 0 ? -1 : thresholds[i - 1];
-        el.classList.toggle('lit', v >= threshold);
-        el.classList.toggle('active', v < threshold && v >= prev);
-      });
-    }
-
-    /* 自动推进：每 80ms 往「当前段的上限」挪一点，越接近上限越慢，
-       看起来像真的在扫描，而不是一根匀速假进度条。 */
-    function icmStartPump() {
-      clearInterval(invalidCheckPump);
-      invalidCheckPump = setInterval(() => {
-        if (invalidCheckProgress >= invalidCheckCap) return;
-        const step = Math.max(0.35, (invalidCheckCap - invalidCheckProgress) * 0.11);
-        icmSetProgress(Math.min(invalidCheckCap, invalidCheckProgress + step));
-      }, 80);
-    }
-    function icmStopPump() { clearInterval(invalidCheckPump); invalidCheckPump = 0; }
-    function icmSetCap(cap) { invalidCheckCap = Math.max(0, Math.min(96, cap)); }
-
-
     function icmPhase(text) {
       const el = icmById('invalidCheckPhase');
       if (el) el.textContent = text;
     }
-    /* 日志只留最近 6 条：小屏也不会把弹窗撑得老高 */
-    function icmLog(text, tone) {
-      const list = icmById('invalidCheckLog');
-      if (!list) return;
-      const li = document.createElement('li');
-      li.className = 'icm-log-item' + (tone ? ' ' + tone : '');
-      li.textContent = text;
-      list.appendChild(li);
-      while (list.children.length > 6) list.removeChild(list.firstElementChild);
-      list.scrollTop = list.scrollHeight;
-    }
 
-    /* 打开前重置：每次点都从 0% / 第一段开始，不残留上一次的结论 */
+    /* 打开前重置：只清上一次的结论与按钮状态，不启动任何动画定时器。 */
     function icmReset(id) {
       const content = document.querySelector('#invalidCheckModal .icm-content');
       if (content) content.classList.remove('is-ok', 'is-warn', 'is-fail');
       const title = icmById('invalidCheckTitle');
-      if (title) title.textContent = '正在检查ID是否无效中...';
+      if (title) title.textContent = '正在检查此ID是否无效…';
       const idEl = icmById('invalidCheckId');
       if (idEl) idEl.textContent = id;
-      const sceneLabel = icmById('invalidCheckSceneLabel');
-      if (sceneLabel) sceneLabel.textContent = 'MINING';
-      const log = icmById('invalidCheckLog');
-      if (log) log.innerHTML = '';
       const result = icmById('invalidCheckResult');
       if (result) { result.hidden = true; result.removeAttribute('data-tone'); }
       const decide = icmById('invalidCheckDecide');
@@ -4015,16 +3546,14 @@ const AUX_TIMEOUT = 700;
       invalidCheckDecisionResolve = null;
       const closeBtn = icmById('invalidCheckClose');
       if (closeBtn) { closeBtn.disabled = true; closeBtn.textContent = '检查中…'; }
-      icmPhase('锁定目标');
-      invalidCheckCap = 10;
-      icmSetProgress(0);
-      icmStartPump();
+      icmPhase('正在检查…');
+      icmSetProgress(30);
     }
 
-    /* 收尾：停进度、点亮结论块、放行「完成」按钮 */
+    /* 收尾：进度拉满、亮出结论、放开「完成」按钮。 */
     function icmSettle(tone, titleText, resultTitle, resultText) {
-      icmStopPump();
-      icmSetCap(100);
+      clearTimeout(invalidCheckAutoClose);
+      invalidCheckAutoClose = 0;
       icmSetProgress(100);
       const content = document.querySelector('#invalidCheckModal .icm-content');
       if (content) {
@@ -4033,8 +3562,6 @@ const AUX_TIMEOUT = 700;
       }
       const title = icmById('invalidCheckTitle');
       if (title) title.textContent = titleText;
-      const sceneLabel = icmById('invalidCheckSceneLabel');
-      if (sceneLabel) sceneLabel.textContent = tone === 'ok' ? 'VERIFIED' : (tone === 'warn' ? 'REVIEW' : 'FAILED');
       icmPhase(tone === 'fail' ? '已中止' : '检查完成');
       const result = icmById('invalidCheckResult');
       if (result) {
@@ -4052,24 +3579,11 @@ const AUX_TIMEOUT = 700;
       if (closeBtn) {
         closeBtn.disabled = false;
         closeBtn.textContent = '完成';
-        setTimeout(() => { try { closeBtn.focus({ preventScroll: true }); } catch (e) {} }, 30);
+        setTimeout(() => { try { closeBtn.focus({ preventScroll: true }); } catch (e) {} }, 20);
       }
     }
 
-    /* 只更新结论块（不结束流程）：第 2 次检测等待、有效 ID 的二次确认都用它 */
-    function icmShowResult(tone, resultTitle, resultText) {
-      const result = icmById('invalidCheckResult');
-      if (!result) return;
-      result.hidden = false;
-      result.setAttribute('data-tone', tone);
-      const t = icmById('invalidCheckResultTitle');
-      const d = icmById('invalidCheckResultText');
-      if (t) t.textContent = resultTitle;
-      if (d) d.textContent = resultText;
-    }
-
-    /* 检测到「其实还能播放」时，让访客自己决定：坚持上报，还是先算了。
-       返回 true = 仍要上报；false = 放弃 / 不确定。 */
+    /* 检测到「其实还能播放」时让访客确认一次（沿用原来的保护：最终不会上报）。 */
     function icmAskDecision() {
       return new Promise(resolve => {
         invalidCheckDecisionResolve = resolve;
@@ -4078,7 +3592,7 @@ const AUX_TIMEOUT = 700;
         const closeBtn = icmById('invalidCheckClose');
         if (closeBtn) closeBtn.textContent = '等待你的选择…';
         const giveUp = icmById('invalidCheckGiveUp');
-        if (giveUp) setTimeout(() => { try { giveUp.focus({ preventScroll: true }); } catch (e) {} }, 30);
+        if (giveUp) setTimeout(() => { try { giveUp.focus({ preventScroll: true }); } catch (e) {} }, 20);
       });
     }
     function icmDecisionDone(insist) {
@@ -4089,7 +3603,7 @@ const AUX_TIMEOUT = 700;
       if (fn) fn(insist);
     }
 
-    /* 全站这颗按钮一起锁：连点时别的行也点不动，杜绝「一排里连点好几首」 */
+    /* 检查期间锁住所有「无效处理」按钮，防止连点开多个流程。 */
     function setInvalidButtonsLocked(locked) {
       if (!dom.songList) return;
       dom.songList.querySelectorAll('.btn-invalid').forEach(btn => {
@@ -4099,16 +3613,13 @@ const AUX_TIMEOUT = 700;
       });
     }
 
-    /* 关窗：清定时器、停进度、交给 closeModal（真正的解锁在 zm:modalclose 里做） */
     function closeInvalidCheck() {
       clearTimeout(invalidCheckAutoClose);
       invalidCheckAutoClose = 0;
-      icmStopPump();
       if (invalidCheckDecisionResolve) icmDecisionDone(false);
       closeModal('invalidCheckModal');
     }
 
-    /* 主流程：真的去查、真的去报，界面只是把这两步画出来 */
     async function runInvalidCheck(btn) {
       const id = String(btn.dataset.id || '');
       if (!id) return;
@@ -4116,143 +3627,58 @@ const AUX_TIMEOUT = 700;
       const category = btn.dataset.category || '';
 
       invalidBusy = true;
-      invalidCheckStartedAt = Date.now();
       setInvalidButtonsLocked(true);
       icmReset(id);
       openModal('invalidCheckModal');
 
       let verdict = 'unknown';
-
       try {
-        /* ① 锁定目标（纯本地，很快） */
-        icmLog('SYS · 已锁定目标 ID ' + id, 'ok');
-        icmSetCap(18);
-        await icmSleep(260);
-
-        /* ② 真正问 Roblox：/api/invalid/verify */
-        icmPhase('建立检测通道');
-        icmLog('NET · 正在连接 Roblox 资产检测节点…');
-        icmSetCap(42);
-        await icmSleep(260);
-
+        /* ① 问 Roblox（和「添加歌曲ID」审核共用 /api/invalid/verify 的同一套判据）。 */
+        icmPhase('正在询问 Roblox…');
         verdict = await verifyMusicId(id, true);
-        await icmSleep(360);
 
-        if (verdict === 'invalid') {
-          icmLog('VER · 取件接口返回 403 / 404：取不到音频', 'ok');
-        } else if (verdict === 'valid') {
-          icmLog('VER · 检测完成，等待你确认', 'muted');
-        } else {
-          icmLog('VER · 第 1 次检测没给出明确结论', 'muted');
-        }
-
-        /* ③ 判定（这里只负责把结论说清楚，真正下架由后台做） */
-        icmPhase('判定结果');
-        icmSetCap(72);
-        await icmSleep(360);
-
-        /* 查不出：按站主要求，先明确告诉访客「暂时无法确定」，等第 2 次检查。
-           注意 unknown 不会被 verifyMusicId 缓存，所以第 2 次是真的重新问一次。 */
+        /* 查不清：立刻复查一次（不等待 2 秒）。 */
         if (verdict === 'unknown') {
-          icmPhase('等待第 2 次检查');
-          const waitTitle = icmById('invalidCheckTitle');
-          if (waitTitle) waitTitle.textContent = '暂时无法确定该 ID 是否无效，等待第 2 次检查…';
-          icmSetCap(70);
-          icmShowResult('warn', '暂时无法确定该 ID 是否无效', '2 秒后自动复查一次。');
-          icmLog('HOLD · 第 1 次检测未给结论，2 秒后自动复查', 'warn');
-          await icmSleep(2000);
-
-          icmPhase('第 2 次检测');
-          const retryTitle = icmById('invalidCheckTitle');
-          if (retryTitle) retryTitle.textContent = '正在进行第 2 次检查…';
-          icmSetCap(78);
-          icmLog('RETRY · 开始第 2 次检测…', 'warn');
+          icmPhase('正在复查…');
+          icmSetProgress(60);
           verdict = await verifyMusicId(id, true);
-          await icmSleep(320);
-          if (verdict === 'invalid') {
-            icmLog('VER · 第 2 次检测：取不到音频，确认无效', 'ok');
-          } else if (verdict === 'valid') {
-            icmLog('VER · 第 2 次检测完成，等待你确认', 'muted');
-          } else {
-            icmLog('VER · 第 2 次检测仍未给出明确结论', 'muted');
-          }
         }
 
-        /* 还能播放：先不显示检测结果，只问一句「你确定放不出声吗」。
-           等访客选完再把结果拿出来 —— 避免「我难道瞎报被发现了」的对抗感。 */
+        icmSetProgress(80);
+
+        /* 还能播放：先让访客确认；不管怎么选都不上报（沿用原有安全规则）。 */
         if (verdict === 'valid') {
-          icmPhase('等待你确认');
-          const askTitle = icmById('invalidCheckTitle');
-          if (askTitle) askTitle.textContent = '请再确认一次';
-          icmSetCap(76);
-          /* 第 2 次检测之前可能显示过「暂时无法确定」，进确认前先收起 */
-          const interim = icmById('invalidCheckResult');
-          if (interim) { interim.hidden = true; interim.removeAttribute('data-tone'); }
-          icmLog('ASK · 等你确认：这个 ID 是否真的无效', 'muted');
-          const insist = await icmAskDecision();
-          if (!insist) {
-            icmLog('VER · 检测结果：音频仍可访问', 'warn');
-            icmSettle('warn', '✅ 检测完成 · 这个 ID 目前有效',
-              '这个 ID 目前有效（本次未上报）',
-              '现在还能正常取到音频，可能只是刚才网络波动。');
-            icmLog('SKIP · 你选择了先不上报', 'muted');
-            return;
-          }
-          /* 站主 2026-11-29 定：检测到「还能正常播放」时，即使访客点「我确定」也不上报，
-             只把检测结果摊开给他看；这样既不误报，也不让恶意上报混进后台。 */
-          icmLog('VER · 检测结果：音频仍可访问（这次不上报）', 'warn');
-          icmLog('HOLD · 检测仍判定有效，已阻止这次上报', 'muted');
+          icmPhase('请再确认一次');
+          const title = icmById('invalidCheckTitle');
+          if (title) title.textContent = '请再确认一次';
+          await icmAskDecision();
           icmSettle('warn', '✅ 检测完成 · 这个 ID 目前有效',
             '这个 ID 目前有效（本次未上报）',
             '现在还能正常取到音频，可能只是刚才网络波动。');
           return;
         }
 
-        /* ④ 上报到站长后台 */
-        icmPhase('同步后台');
-        icmLog('ACK · 正在把这条上报写入站长后台…');
-        icmSetCap(88);
+        /* ② 真正上报。 */
+        icmPhase('正在上报…');
         const res = await sendInvalidReport([{ id: id, name: name, category: category }]);
         if (!res || !res.ok) throw new Error('report failed');
 
-        icmLog('ACK · 后台已收下这条上报', 'ok');
-        icmSetCap(96);
-
-        /* 本地标记与页面刷新，跟原来的单条上报完全一致 */
         invalidReported.add(id);
         saveInvalidReported();
         paintInvalidRow(id);
         syncInfoErrorBtn(btn);
 
-        /* 最短展示时长：网络再快也等矿车跑完这一趟，避免一闪而过 */
-        const remain = INVALID_CHECK_MIN_MS - (Date.now() - invalidCheckStartedAt);
-        if (remain > 0) await icmSleep(remain);
-
-        let tone = 'ok';
-        let titleText = '✅ 已确认无效并上报';
-        let resultTitle = '上报成功';
-        let resultText = '已上报，等待管理员处理。';
-        if (verdict === 'unknown') {
-          tone = 'warn';
-          titleText = '📡 上报完成 · 两次检测都没结论';
-          resultTitle = '已上报，等人工复核';
-          resultText = '已上报，等待管理员人工复核。';
+        if (verdict === 'invalid') {
+          icmSettle('ok', '✅ 已确认无效并上报', '上报成功', '已上报，等待管理员处理。');
+          invalidCheckAutoClose = setTimeout(closeInvalidCheck, 1200);
+        } else {
+          icmSettle('warn', '📡 上报完成 · 两次检查都没结论', '已上报，等人工复核', '已上报，等待管理员人工复核。');
         }
-
-        icmSettle(tone, titleText, resultTitle, resultText);
-        icmLog('DONE · 流程结束，这一行已刷新', tone === 'ok' ? 'ok' : 'warn');
-
-        /* 只有「明确无效」这一种才自动收窗；有效 / 两次查不出 都要让访客把结果和说明看完，
-           不自动关，点「完成」再关。 */
-        if (verdict === 'invalid') invalidCheckAutoClose = setTimeout(closeInvalidCheck, 2600);
       } catch (err) {
-        /* 失败必须如实说：不标记「已上报」，也不把进度条做到 100% 骗人 */
         icmSettle('fail', '❌ 上报失败', '这次没有上报成功', '网络或后台暂时不可用，可以稍后再试。');
-        icmLog('ERR · 上报没有送达，请稍后重试', 'fail');
       }
     }
 
-    /* 点「完成」才关；加载中按钮是 disabled，ESC 也被 data-no-esc 拦住 */
     (function bindInvalidCheckModal() {
       const closeBtn = icmById('invalidCheckClose');
       if (closeBtn) closeBtn.addEventListener('click', closeInvalidCheck);
@@ -4264,14 +3690,12 @@ const AUX_TIMEOUT = 700;
         if (!e.detail || e.detail.id !== 'invalidCheckModal') return;
         clearTimeout(invalidCheckAutoClose);
         invalidCheckAutoClose = 0;
-        icmStopPump();
         if (invalidCheckDecisionResolve) icmDecisionDone(false);
-        /* 等动画走完再解锁，避免最后一帧又点进来 */
         setTimeout(() => {
           setInvalidButtonsLocked(false);
           invalidBusy = false;
           invalidCooldownUntil = Date.now() + INVALID_CHECK_COOLDOWN_MS;
-        }, 230);
+        }, 60);
       });
     })();
 
@@ -4958,10 +4382,77 @@ const AUX_TIMEOUT = 700;
       openModal('submitSongModal');
     }
 
+    /* ============================================================
+       ➕ 添加歌曲ID 的快速审核弹窗（和无效处理共用 .icm-* 样式）
+       ------------------------------------------------------------
+       提交接口会同步完成快速审核并返回结果；这里只显示阶段与结果，
+       不做矿车 / 日志 / 人为延时，审核结果一回来就结束。
+       ============================================================ */
+    const SUBMIT_MAX_IDS = 10;
+    let submitReviewBusy = false;
+    let submitReviewRefresh = false;
+
+    function srById(id) { return document.getElementById(id); }
+    function srSetProgress(value) {
+      const v = Math.max(0, Math.min(100, value));
+      const bar = srById('submitReviewBar');
+      const pct = srById('submitReviewPct');
+      const box = document.querySelector('#submitReviewModal .icm-bar');
+      if (bar) bar.style.width = v.toFixed(1) + '%';
+      if (pct) pct.textContent = Math.round(v) + '%';
+      if (box) box.setAttribute('aria-valuenow', String(Math.round(v)));
+    }
+    function srPhase(text) {
+      const el = srById('submitReviewPhase');
+      if (el) el.textContent = text;
+    }
+    function srReset(ids) {
+      submitReviewRefresh = false;
+      const content = document.querySelector('#submitReviewModal .icm-content');
+      if (content) content.classList.remove('is-ok', 'is-warn', 'is-fail');
+      const title = srById('submitReviewTitle');
+      if (title) title.textContent = '正在审核投稿…';
+      const sub = srById('submitReviewSub');
+      if (sub) sub.textContent = '共 ' + ids.length + ' 个 ID，通过后会直接进入宝库';
+      const result = srById('submitReviewResult');
+      if (result) { result.hidden = true; result.removeAttribute('data-tone'); }
+      const closeBtn = srById('submitReviewClose');
+      if (closeBtn) { closeBtn.disabled = true; closeBtn.textContent = '审核中…'; }
+      srPhase('正在检查 ID…');
+      srSetProgress(30);
+    }
+    function srSettle(tone, titleText, resultTitle, resultText, refresh) {
+      submitReviewRefresh = !!refresh;
+      srSetProgress(100);
+      const content = document.querySelector('#submitReviewModal .icm-content');
+      if (content) {
+        content.classList.remove('is-ok', 'is-warn', 'is-fail');
+        content.classList.add('is-' + tone);
+      }
+      const title = srById('submitReviewTitle');
+      if (title) title.textContent = titleText;
+      srPhase(tone === 'fail' ? '已中止' : '审核完成');
+      const result = srById('submitReviewResult');
+      if (result) {
+        result.hidden = false;
+        result.setAttribute('data-tone', tone);
+        const t = srById('submitReviewResultTitle');
+        const d = srById('submitReviewResultText');
+        if (t) t.textContent = resultTitle;
+        if (d) d.textContent = resultText;
+      }
+      const closeBtn = srById('submitReviewClose');
+      if (closeBtn) {
+        closeBtn.disabled = false;
+        closeBtn.textContent = '完成';
+        setTimeout(() => { try { closeBtn.focus({ preventScroll: true }); } catch (e) {} }, 20);
+      }
+    }
+
     async function submitSongIds() {
+      if (submitReviewBusy) return;
       const name = ((document.getElementById('submitSongName') || {}).value || '').trim();
-      /* 2026-10-26 站主定死：游客投稿分类只有「🧩 玩家提供」。
-         歌曲类型 / 说明两栏已删除，payload 只带 id、name、category。 */
+      /* 游客投稿分类只有「🧩 玩家提供」；只带 id、name、category。 */
       const category = CAT_PLAYER_PROVIDED;
       const rawIds = ((document.getElementById('submitSongIds') || {}).value || '')
         .split(/[\s,，、;；]+/)
@@ -4971,17 +4462,19 @@ const AUX_TIMEOUT = 700;
       if (!name) { showToast('请填写歌名'); return; }
       if (rawIds.length === 0) { showToast('至少填一个歌曲 ID'); return; }
 
-      /* 去重 + 限 20 个（服务端单次上限也是 20） */
+      /* 去重 + 限 10 个（与服务端 songs/submit.js 的 MAX_ITEMS = 10 一致）。 */
       const seen = Object.create(null);
       const ids = [];
       rawIds.forEach(v => {
         if (seen[v]) return;
         seen[v] = true;
-        if (ids.length < INVALID_CHUNK) ids.push(v);
+        if (ids.length < SUBMIT_MAX_IDS) ids.push(v);
       });
+      if (rawIds.length > SUBMIT_MAX_IDS) {
+        showToast('一次最多提交 ' + SUBMIT_MAX_IDS + ' 个 ID，多出的已忽略');
+      }
 
-      /* 任务 4：明显的捣乱 ID（英文 / 1234 这种）→ 弹窗警告，默认请他去改。
-         warning 返回 true = 「我明白了，去改」→ 直接中止，不提交。 */
+      /* 明显的捣乱 ID（英文 / 1234 这种）→ 弹窗警告，默认请他去改。 */
       const badIds = ids.filter(v => !SONG_ID_OK.test(v));
       if (badIds.length > 0) {
         const goFix = await warnJunkSongIds(badIds);
@@ -4990,29 +4483,58 @@ const AUX_TIMEOUT = 700;
 
       const btn = document.getElementById('confirmSubmitSong');
       if (btn) btn.disabled = true;
+      submitReviewBusy = true;
+      closeModal('submitSongModal');
+      srReset(ids);
+      openModal('submitReviewModal');
 
+      let data = null;
       try {
-        /* 2026-10-26：只投稿 ID + 歌名；分类由前端/服务端双重固定为「🧩 玩家提供」。 */
-        const items = ids.map(id => ({ id: id, name: name, category: category }));
-        /* 服务端单次最多 20 条（见 functions/api/songs/submit.js），超出就分批 */
-        for (let i = 0; i < items.length; i += 20) {
-          const res = await zmPostJson('/api/songs/submit', {
-            items: items.slice(i, i + 20),
-            reporter: reporterId()
-          }, 'song-submit');
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          const data = await res.json().catch(() => null);
-          if (!data || !data.ok) throw new Error((data && data.error) || 'bad response');
-        }
+        const res = await zmPostJson('/api/songs/submit', {
+          items: ids.map(id => ({ id: id, name: name, category: category })),
+          reporter: reporterId()
+        }, 'song-submit');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        data = await res.json().catch(() => null);
+        if (!data || !data.ok) throw new Error((data && data.error) || 'bad response');
       } catch (err) {
         if (btn) btn.disabled = false;
-        showToast('⚠️ 投稿失败，请稍后再试');
+        submitReviewBusy = false;
+        srSettle('fail', '❌ 投稿失败', '没有提交成功', '网络或后台暂时不可用，请稍后再试。', false);
         return;
       }
 
       if (btn) btn.disabled = false;
-      closeModal('submitSongModal');
-      showToast('✅ 已投稿 ' + ids.length + ' 个 ID，系统正在自动审核');
+      submitReviewBusy = false;
+
+      const rv = data.review || null;
+      const added = Number(data.added) || 0;
+      if (!rv && added === 0) {
+        srSettle('warn', 'ℹ️ 没有新增', '这些 ID 之前已经提交过了', '重复提交不会重复入库。', false);
+        return;
+      }
+      if (!rv) {
+        srSettle('warn', '已提交', '投稿已收到', '系统会继续审核，通过后会进入宝库。', false);
+        return;
+      }
+
+      const approved = Number(rv.approved) || 0;
+      const existing = Number(rv.existing) || 0;
+      const rejected = Number(rv.rejected) || 0;
+      const unknown = Number(rv.unknown) || 0;
+      const parts = [];
+      if (approved > 0) parts.push('✅ 通过 ' + approved + ' 个');
+      if (existing > 0) parts.push('已存在 ' + existing + ' 个');
+      if (rejected > 0) parts.push('❌ 无效退回 ' + rejected + ' 个');
+      if (unknown > 0) parts.push('⏳ 待人工审核 ' + unknown + ' 个');
+      if (parts.length === 0) parts.push('没有新增');
+
+      let tone = 'warn';
+      let title = '审核完成';
+      if (approved > 0) { tone = 'ok'; title = '✅ 审核完成'; }
+      else if (rejected > 0) { tone = 'warn'; title = '审核完成 · 没有新增'; }
+      else if (unknown > 0) { tone = 'warn'; title = '已提交，等待人工审核'; }
+      srSettle(tone, title, approved > 0 ? '投稿已处理' : '审核结果', parts.join(' · '), approved > 0);
     }
 
     /* 事件绑定（bindControls 里调用一次） */
@@ -5075,6 +4597,23 @@ const AUX_TIMEOUT = 700;
       if (openSong) openSong.addEventListener('click', openSubmitSong);
       if (cancelSong) cancelSong.addEventListener('click', () => closeModal('submitSongModal'));
       if (confirmSong) confirmSong.addEventListener('click', submitSongIds);
+
+      /* 投稿审核弹窗：点「完成」关闭；有通过的新歌时关窗后刷新宝库列表。 */
+      const closeReview = document.getElementById('submitReviewClose');
+      if (closeReview) closeReview.addEventListener('click', () => closeModal('submitReviewModal'));
+      document.addEventListener('zm:modalclose', function (e) {
+        if (!e.detail || e.detail.id !== 'submitReviewModal') return;
+        const needRefresh = submitReviewRefresh;
+        submitReviewRefresh = false;
+        submitReviewBusy = false;
+        if (needRefresh) {
+          loadData().then(function (ok) {
+            if (!ok) return;
+            renderAll({ keepPage: true });
+            showToast('✅ 新通过的歌曲已进入宝库');
+          }).catch(function () {});
+        }
+      });
       /* 2026-10-17：「✍️ 其它（自己写）」删掉后，这里原来那个 change 监听也没用了
          （它只负责「选到自己写 → 变出输入框」），一并移除。 */
     }

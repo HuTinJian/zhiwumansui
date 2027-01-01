@@ -14,7 +14,7 @@
 import { json, checkAuth, requireSameOrigin, readJsonBody } from '../_utils.js';
 import { toUtcIso } from '../_time.js';
 import { approveSubmissions, deleteSubmissions } from './_submission_store.js';
-import { autoReviewSubmissions } from './_auto_review.js';
+import { autoReviewSubmissions } from './_submission_review.js';
 
 const MAX_IDS = 200;
 

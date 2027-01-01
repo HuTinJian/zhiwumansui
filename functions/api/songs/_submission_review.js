@@ -1,24 +1,24 @@
 /* ============================================================
-   织雾满穗 · 玩家投稿自动审核
+   织雾满穗 · 玩家投稿快速审核
    ------------------------------------------------------------
-   与无效上报自动审核（functions/api/invalid/_audit.js）共用同一套 Roblox 判据和对照组：
-     · 明确有效（assetdelivery 200/206）→ 自动通过，写进 songs_extra；
-     · 明确无效（delivery 404 + economy 404，或 delivery 403 + economy 200）→ 标 rejected；
-     · 其余（429 重试后仍失败 / 超时 / 401 / 5xx / 对照组不通时无法二次确认）→ 留 pending 等站长人工。
-   安全阀：自动通过只认「能取到音频字节」或对照组健康时的明确结论；上游挂了绝不批量误杀。
-   触发：songs/submit.js 收下投稿后用 context.waitUntil 后台跑一次；
-        后台「玩家投稿」的「🤖 自动审核」按钮同步处理最多 autoReviewMax 条。
-   回退：删掉本文件，并去掉 submit.js 的 waitUntil 与 submissions.js 的 auto_review 分支。
+   与「无效处理」用同一套判据（functions/api/invalid/verify.js 的 verifyOne）：
+     · assetdelivery 200/206 → 有效；
+     · 403 / 404 → 无效（和无效处理弹窗的结论一致）；
+     · 401 / 429 / 超时 / 5xx / 其他 → unknown，绝不乱判。
+   速度：每批最多 5 个 ID 并发；官方名称 / 发布日期（economy details）与校验并行取，
+   不做任何人为延时；提交接口同步等结果，前端立刻给出通过 / 退回 / 待人工数量。
+   安全阀：写库失败只会让投稿留在 pending，不会丢投稿；已存在 D1 的 ID 不覆盖。
+回退：恢复旧版控制组二次确认判据时，把 verifyOne 调用换回 invalid/_invalid_audit.js 的
+         controlHealthy + judgeOne 即可；调用方只依赖 autoReviewSubmissions 返回字段。
    ============================================================ */
 
-import { controlHealthy, judgeOne } from '../invalid/_audit.js';
-import { fetchAssetDetails } from '../invalid/verify.js';
+import { verifyOne, fetchAssetDetails } from '../invalid/verify.js';
 import { approveSubmissions, rejectSubmissions } from './_submission_store.js';
 
-const MAX_IDS = 10;       /* 与 submit.js 单次投稿上限一致，避免一次后台同步审核拖太久 */
-const CONCURRENCY = 3;    /* 同时最多问 Roblox 3 个 ID，和 _audit.js 一致 */
+const MAX_IDS = 10;        /* 与 songs/submit.js 单次上限一致 */
+const CONCURRENCY = 5;     /* 同 invalid/verify.js 的批量并发，速度优先 */
 
-/* createdAt（UTC ISO）→ 北京时间的 YYYY-MM-DD；Roblox 与 D1 的时间口径不同，统一成东八区日期。 */
+/* 北京时间的 YYYY-MM-DD（Roblox Created 是 UTC ISO）。 */
 function toBeijingDate(value) {
   const raw = String(value === undefined || value === null ? '' : value).trim();
   if (!raw) return '';
@@ -29,7 +29,7 @@ function toBeijingDate(value) {
   return bj.getUTCFullYear() + '-' + p(bj.getUTCMonth() + 1) + '-' + p(bj.getUTCDate());
 }
 
-/* 从 Roblox 官方资产详情补歌名与发布日期；拿不到就返回空对象，不影响「通过」本身。 */
+/* 取官方歌名和发布日期（失败不影响通过，只是日期显示未知）。 */
 async function readAssetMeta(id) {
   const res = await fetchAssetDetails(id);
   if (!res || res.status !== 200) return {};
@@ -42,6 +42,16 @@ async function readAssetMeta(id) {
   } catch (err) {
     return {};
   }
+}
+
+async function reviewOne(id) {
+  /* 两件事并行：有效性校验 + 官方元数据（只有有效时才用得上，并发省时间）。 */
+  const [verdict, meta] = await Promise.all([
+    verifyOne(id),
+    readAssetMeta(id)
+  ]);
+  const status = verdict && (verdict.status === 'valid' || verdict.status === 'invalid') ? verdict.status : 'unknown';
+  return { id, status, meta: meta || {} };
 }
 
 export async function autoReviewSubmissions(env, options) {
@@ -64,35 +74,35 @@ export async function autoReviewSubmissions(env, options) {
       ).bind(limit).all();
       ids = ((result && result.results) || []).map(r => String(r.music_id)).filter(id => /^\d{9,20}$/.test(id));
     } catch (err) {
-      console.error('[songs/auto-review] load pending', err);
-      return { checked: 0, valid: 0, invalid: 0, unknown: 0, approved: 0, rejected: 0, existing: 0 };
+      console.error('[songs/review] load pending', err);
+      return { checked: 0, valid: 0, invalid: 0, unknown: 0, approved: 0, rejected: 0, existing: 0, items: [] };
     }
   }
 
   if (ids.length === 0) {
-    return { checked: 0, valid: 0, invalid: 0, unknown: 0, approved: 0, rejected: 0, existing: 0 };
+    return { checked: 0, valid: 0, invalid: 0, unknown: 0, approved: 0, rejected: 0, existing: 0, items: [] };
   }
 
-  const trustUpstream = await controlHealthy();
   const validIds = [];
   const invalidIds = [];
+  const metaById = {};
+  const items = [];
   let unknown = 0;
 
   for (let i = 0; i < ids.length; i += CONCURRENCY) {
     const chunk = ids.slice(i, i + CONCURRENCY);
-    const results = await Promise.all(chunk.map(id => judgeOne(id, trustUpstream)));
+    const results = await Promise.all(chunk.map(id => reviewOne(id)));
     for (const r of results) {
-      if (r.status === 'valid') validIds.push(r.id);
-      else if (r.status === 'invalid') invalidIds.push(r.id);
-      else unknown++;
+      items.push({ id: r.id, status: r.status });
+      if (r.status === 'valid') {
+        validIds.push(r.id);
+        metaById[r.id] = r.meta;
+      } else if (r.status === 'invalid') {
+        invalidIds.push(r.id);
+      } else {
+        unknown++;
+      }
     }
-  }
-
-  /* 对明确有效的去取官方歌名/发布日期（写进 songs_extra 供前台显示「发布于 / 收录于」）。 */
-  const metaById = {};
-  for (let i = 0; i < validIds.length; i += CONCURRENCY) {
-    const chunk = validIds.slice(i, i + CONCURRENCY);
-    await Promise.all(chunk.map(async id => { metaById[id] = await readAssetMeta(id); }));
   }
 
   let approved = 0;
@@ -104,8 +114,7 @@ export async function autoReviewSubmissions(env, options) {
       approved = res.approved || 0;
       existing = res.existing || 0;
     } catch (err) {
-      /* 写库失败：投稿仍是 pending，下次还能人工/自动审核，绝不丢投稿 */
-      console.error('[songs/auto-review] approve failed', err);
+      console.error('[songs/review] approve failed', err);
       unknown += validIds.length;
     }
   }
@@ -113,7 +122,7 @@ export async function autoReviewSubmissions(env, options) {
     try {
       rejected = await rejectSubmissions(env, invalidIds);
     } catch (err) {
-      console.error('[songs/auto-review] reject failed', err);
+      console.error('[songs/review] reject failed', err);
       unknown += invalidIds.length;
     }
   }
@@ -125,8 +134,9 @@ export async function autoReviewSubmissions(env, options) {
     unknown,
     approved,
     rejected,
-    existing
+    existing,
+    items
   };
-  console.log('[songs/auto-review]', JSON.stringify(summary), 'trustUpstream=' + trustUpstream);
+  console.log('[songs/review]', JSON.stringify({ ...summary, items: undefined }));
   return summary;
 }

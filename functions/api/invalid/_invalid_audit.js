@@ -16,7 +16,7 @@
    ============================================================ */
 
 import { fetchDeliveryStatus, fetchAssetDetails } from './verify.js';
-import { removeIds, dismissIds } from './_actions.js';
+import { removeIds, dismissIds } from './_invalid_actions.js';
 
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,32}$/;
 
