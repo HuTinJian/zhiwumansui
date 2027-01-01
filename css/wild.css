@@ -1,0 +1,228 @@
+/* ============================================================
+   织雾满穗 · 站点视觉层（wild.css）
+   ------------------------------------------------------------
+   做什么：只补充新导航、手机抽屉、首页卡片与设置面板的样式。
+   为什么这样：颜色沿用 style.css 的宣纸/墨夜、朱砂/金令牌，
+   网站图标与暗色气质保持原样；书卷层由 wild.js 移除。
+   性能：不额外请求大图，不启用毛玻璃和大面积滤镜。
+   回退：移除各页对本文件的引用，并把 wild.js 换回 book.js。
+   ============================================================ */
+
+/* ---------- 1. 导航附加件与手机入口 ---------- */
+.navbar .nav-links { margin-left: auto; }
+.navbar .wild-nav-tools { display: inline-flex; align-items: center; gap: 6px; margin-left: 2px; }
+.navbar .theme-toggle.settings-btn {
+  display: inline-flex; align-items: center; justify-content: center; padding: 0;
+}
+.settings-btn svg { width: 17px; height: 17px; display: block; }
+.navbar .nav-brand .brand-text { display: inline !important; }
+.wild-menu-btn {
+  display: none; width: 38px; height: 38px; padding: 10px 9px;
+  background: transparent; border: 1px solid var(--border); border-radius: 50%;
+  cursor: pointer; flex-direction: column; justify-content: center; gap: 4px;
+}
+.wild-menu-btn span { display: block; height: 1.5px; width: 100%; background: var(--text); border-radius: 2px; }
+
+.wild-drawer {
+  position: fixed; inset: 0; z-index: 1300;
+}
+.wild-drawer[hidden] { display: none; }
+.wild-drawer-scrim {
+  position: absolute; inset: 0; background: rgba(10, 8, 6, 0.58);
+  opacity: 0; transition: opacity var(--dur) var(--ease-soft);
+}
+.wild-drawer.open .wild-drawer-scrim { opacity: 1; }
+.wild-drawer-panel {
+  position: absolute; top: 0; right: 0; bottom: 0; width: min(84vw, 340px);
+  padding: 26px 22px calc(22px + env(safe-area-inset-bottom));
+  background: var(--bg-card); color: var(--text);
+  border-left: 1px solid var(--border);
+  box-shadow: -24px 0 60px rgba(0, 0, 0, 0.28);
+  transform: translateX(24px); opacity: 0;
+  transition: transform 0.28s var(--ease-out), opacity var(--dur) var(--ease-soft);
+  display: flex; flex-direction: column; overflow-y: auto;
+}
+.wild-drawer.open .wild-drawer-panel { transform: none; opacity: 1; }
+.wild-drawer-kicker { margin: 0 0 6px; font-size: 0.68rem; letter-spacing: 0.28em; color: var(--gold-ink); }
+.wild-drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
+.wild-drawer-head h2 { margin: 0; font-family: var(--serif); font-size: 1.55rem; letter-spacing: 0.04em; color: var(--text); }
+.wild-drawer-close {
+  width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border);
+  background: transparent; color: var(--text); font-size: 1.2rem; cursor: pointer;
+}
+.wild-drawer-links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.wild-drawer-links a {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  padding: 14px 8px; text-decoration: none; color: var(--text);
+  border-bottom: 1px solid var(--border); border-radius: var(--radius-xs);
+  font-family: var(--serif); font-size: 1.25rem; letter-spacing: 0.04em;
+  transition: background var(--dur) var(--ease-soft), color var(--dur) var(--ease-soft);
+}
+.wild-drawer-links a:hover { background: var(--gold-bg); }
+.wild-drawer-links a small { font-family: var(--font); font-size: 0.68rem; color: var(--text-muted); letter-spacing: 0.12em; }
+.wild-drawer-links a.active { color: var(--accent); background: var(--gold-bg); }
+.wild-drawer-foot { margin: auto 0 0; padding-top: 24px; font-size: 0.76rem; color: var(--text-muted); line-height: 1.8; }
+
+/* ---------- 2. 首页新卡片（沿用原色板） ---------- */
+.wild-home .section-head {
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
+  margin: 40px 0 20px; text-align: center;
+}
+.wild-home .section-head h2 {
+  margin: 0; font-family: var(--serif); font-size: clamp(1.45rem, 2.7vw, 1.9rem);
+  font-weight: 700; letter-spacing: 0.06em; color: var(--text);
+}
+.wild-home .section-head::after {
+  content: ''; width: 42px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  opacity: 0.9;
+}
+.wild-home .content-grid {
+  display: grid; grid-template-columns: 1.22fr 0.88fr; gap: 20px;
+  max-width: 1040px; margin: 0 auto;
+}
+.wild-home .content-grid .card {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; flex-direction: column; align-items: flex-start;
+  min-height: 260px; padding: 28px;
+  background: linear-gradient(160deg, var(--bg-card) 0%, var(--bg-soft) 100%);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow-sm); color: var(--text); text-decoration: none;
+  transition: transform var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-soft), border-color var(--dur) var(--ease-soft);
+}
+.wild-home .content-grid .card::before {
+  content: ''; position: absolute; z-index: -1; width: 240px; height: 240px;
+  right: -70px; top: -90px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--gold-rgb), 0.22), transparent 70%);
+  opacity: 0.9; pointer-events: none;
+}
+.wild-home .content-grid .card::after {
+  content: '01'; position: absolute; right: 22px; bottom: 12px;
+  font-family: var(--serif); font-size: 5.2rem; line-height: 1;
+  color: var(--text); opacity: 0.055; pointer-events: none;
+}
+.wild-home .content-grid .card:nth-child(2)::after { content: '02'; }
+.wild-home .content-grid .card:hover {
+  border-color: rgba(var(--gold-rgb), 0.55);
+  box-shadow: var(--shadow-hover);
+}
+.wild-home .content-grid .card-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 52px; height: 52px; border-radius: 14px;
+  background: var(--gold-bg); border: 1px solid var(--border);
+  font-size: 1.5rem; margin-bottom: 16px;
+}
+.wild-home .content-grid .card-tag {
+  display: inline-block; padding: 3px 10px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--gold-bg);
+  color: var(--gold-ink); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em;
+}
+.wild-home .content-grid .card h3 {
+  margin: 10px 0 8px; font-family: var(--serif);
+  font-size: clamp(1.3rem, 2.2vw, 1.65rem); letter-spacing: 0.035em; color: var(--text);
+}
+.wild-home .content-grid .card p {
+  color: var(--text); opacity: 0.82; font-size: 0.9rem; line-height: 1.85; max-width: 92%;
+}
+.wild-home .content-grid .card .card-meta {
+  margin-top: auto; padding-top: 22px; display: flex; flex-wrap: wrap; align-items: center;
+  gap: 6px; color: var(--text-muted); font-size: 0.76rem;
+}
+.wild-home .content-grid .card .arrow { margin-left: auto; color: var(--gold); font-size: 1.1rem; transition: transform var(--dur) var(--ease-bounce); }
+.wild-home .content-grid .card:hover .arrow { transform: translateX(4px); }
+.wild-home .feature-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;
+  max-width: 1040px; margin: 0 auto;
+}
+.wild-home .feature {
+  display: flex; align-items: flex-start; gap: 14px;
+  background: linear-gradient(160deg, var(--bg-card), var(--bg-soft));
+  border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 20px 22px;
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--dur) var(--ease-out), border-color var(--dur) var(--ease-soft), box-shadow var(--dur) var(--ease-soft);
+}
+.wild-home .feature:hover { transform: translateY(-3px); border-color: rgba(var(--gold-rgb), 0.45); box-shadow: var(--shadow); }
+.wild-home .feature .f-icon {
+  background: var(--gold-bg); border: 1px solid var(--border); border-radius: 12px;
+}
+.wild-home .feature h4 { font-family: var(--serif); font-size: 1.04rem; letter-spacing: 0.03em; color: var(--text); }
+.wild-home .feature p { color: var(--text); opacity: 0.8; }
+.wild-home .credits-section { max-width: 1040px; margin-left: auto; margin-right: auto; }
+.wild-home .credits-card { background: var(--bg-card); border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
+
+/* ---------- 3. 设置面板（复用原色板） ---------- */
+.wild-set { position: fixed; inset: 0; z-index: 1250; display: flex; align-items: flex-end; justify-content: center; }
+.wild-set[hidden] { display: none; }
+.wild-set-scrim {
+  position: absolute; inset: 0; background: rgba(10, 8, 6, 0.58);
+  opacity: 0; transition: opacity var(--dur) var(--ease-soft);
+}
+.wild-set.open .wild-set-scrim { opacity: 1; }
+.wild-set-sheet {
+  position: relative; width: min(640px, calc(100vw - 24px));
+  max-height: min(86vh, 760px); overflow-y: auto;
+  padding: 24px 26px calc(20px + env(safe-area-inset-bottom));
+  background: var(--bg-card); color: var(--text);
+  border: 1px solid var(--border); border-bottom: none;
+  border-radius: 26px 26px 0 0;
+  box-shadow: 0 -18px 60px rgba(0, 0, 0, 0.28);
+  transform: translateY(22px); opacity: 0;
+  transition: transform 0.28s var(--ease-out), opacity var(--dur) var(--ease-soft);
+}
+.wild-set.open .wild-set-sheet { transform: none; opacity: 1; }
+.wild-set-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.wild-set-kicker { margin: 0 0 4px; font-size: 0.68rem; letter-spacing: 0.26em; color: var(--gold-ink); }
+.wild-set-title { margin: 0; font-family: var(--serif); font-size: 1.55rem; font-weight: 700; letter-spacing: 0.04em; color: var(--text); }
+.wild-set-close {
+  width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border);
+  background: transparent; color: var(--text); font-size: 1.25rem; line-height: 1; cursor: pointer;
+}
+.wild-set-body { display: flex; flex-direction: column; }
+.wild-set-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 14px 0; border-top: 1px solid var(--border); }
+.wild-set-info h3 { margin: 0 0 4px; font-family: var(--serif); font-size: 1.02rem; letter-spacing: 0.04em; color: var(--text); }
+.wild-set-info p { margin: 0; font-size: 0.76rem; line-height: 1.65; color: var(--text-muted); max-width: 390px; }
+.wild-set-ctl {
+  display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--border);
+  border-radius: 999px; background: var(--bg-soft); flex-shrink: 0;
+}
+.wild-set-opt {
+  border: none; background: transparent; color: var(--text); opacity: 0.78;
+  padding: 7px 13px; border-radius: 999px; cursor: pointer;
+  font-family: var(--font); font-size: 0.78rem; font-weight: 600; white-space: nowrap;
+}
+.wild-set-opt:hover { opacity: 1; }
+.wild-set-opt.is-on { background: var(--primary-btn-a); color: var(--text-on-accent); opacity: 1; box-shadow: 0 3px 10px rgba(var(--ink-rgb), 0.16); }
+.wild-set-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid var(--border); }
+.wild-set-foot p { margin: 0; font-size: 0.72rem; color: var(--text-muted); line-height: 1.6; }
+.wild-set-reset {
+  background: transparent; border: 1px solid var(--border); border-radius: 999px;
+  color: var(--text); padding: 7px 14px; font-size: 0.76rem; cursor: pointer; white-space: nowrap;
+}
+.wild-set-reset:hover { border-color: var(--gold); color: var(--gold-ink); }
+
+/* ---------- 4. 响应式 ---------- */
+@media (max-width: 860px) {
+  .wild-home .content-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .navbar .nav-links { display: none; }
+  .wild-menu-btn { display: inline-flex; }
+  .wild-home .feature-grid { grid-template-columns: 1fr; }
+  .wild-home .section-head { margin: 30px 0 16px; }
+  .wild-home .content-grid .card { min-height: 0; padding: 22px 20px; }
+  .wild-home .content-grid .card p { max-width: 100%; }
+  .wild-home .credits-section { flex-direction: column; }
+  .wild-set-sheet { padding: 20px 18px calc(16px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; }
+  .wild-set-row { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .wild-set-ctl { align-self: flex-start; }
+  .wild-set-title { font-size: 1.35rem; }
+  .wild-set-foot { align-items: flex-start; flex-direction: column; }
+}
+
+/* ---------- 5. 减少动画 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .wild-home .content-grid .card, .wild-home .feature { transition: none; }
+}
+@media print {
+  .wild-drawer, .wild-set, .wild-menu-btn { display: none !important; }
+}
