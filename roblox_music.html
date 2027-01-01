@@ -3149,7 +3149,7 @@ const AUX_TIMEOUT = 700;
         rowsHtml += `
             <div class="id-row${reported ? ' reported' : ''}">
               <button type="button" class="btn-fav ${isFav ? 'active' : ''}" data-id="${sid}" title="${isFav ? '取消收藏' : '收藏'}" aria-label="${isFav ? '取消收藏 ' : '收藏 '}${sid}" aria-pressed="${isFav}">${isFav ? '★' : '☆'}</button>
-              <span class="id-number">${sid}<span class="id-dates" title="发布 = Roblox 官方发布日期；收录 = 本站收录日期（北京时间）">发布 ${escapeHtml(pubDate)} · 收录 ${escapeHtml(addDate)}</span></span>
+              <span class="id-number" data-id="${sid}">${sid}<span class="id-dates" title="发布 = Roblox 官方发布日期；收录 = 本站收录日期（北京时间）">发布 ${escapeHtml(pubDate)} · 收录 ${escapeHtml(addDate)}</span></span>
               <div class="id-actions">
                 <button type="button" class="btn-copy" data-id="${sid}" aria-label="复制 ID ${sid}">📋 复制</button>
                 <button type="button" class="btn-play" data-id="${sid}" aria-label="试听 ${sid}">🔗 试听</button>
@@ -3210,7 +3210,11 @@ const AUX_TIMEOUT = 700;
       const ids = Array.prototype.map
         .call(groupEl.querySelectorAll('.id-row .id-number'), el => el.textContent.trim())
         .filter(Boolean);
-      return ids.some(id => invalidReported.has(String(id)));
+      /* 注意：.id-number 里现在还有日期小字，ID 必须读 data-id，不能读 textContent。 */
+      const safeIds = Array.prototype.map
+        .call(groupEl.querySelectorAll('.id-row .id-number'), el => String(el.getAttribute('data-id') || '').trim())
+        .filter(Boolean);
+      return (safeIds.length ? safeIds : ids).some(id => invalidReported.has(String(id)));
     }
 
     /* 把某一行所在的那一组「✏️ 信息」按钮状态同步一下（上报 / 撤回后调用）。
@@ -3247,7 +3251,7 @@ const AUX_TIMEOUT = 700;
       }
 
       const ids = Array.prototype.map
-        .call(groupEl.querySelectorAll('.id-number'), el => el.textContent.trim())
+        .call(groupEl.querySelectorAll('.id-number'), el => String(el.getAttribute('data-id') || '').trim())
         .filter(Boolean);
       if (ids.length === 0) { showToast('这一组没有可上报的 ID'); return; }
 
