@@ -893,6 +893,18 @@
       background: rgba(var(--gold-rgb), 0.14);
       border-color: var(--gold);
     }
+    /* 「纠错此ID / 纠错组ID」里的「此 / 组」：单独上色加粗 + 细底，一眼分清是单条还是整组。 */
+    .scope-mark {
+      display: inline-block;
+      margin: 0 1px;
+      padding: 0 2px;
+      font-weight: 900;
+      color: var(--accent);
+      background: rgba(var(--gold-rgb), 0.24);
+      border-bottom: 2px solid var(--gold-strong);
+      border-radius: 3px;
+      line-height: 1.25;
+    }
     /* 「复制」后面那颗小一号的「🚫 无效处理」：字号 / 内边距都压一档，主次仍让「复制」当主角；已上报的行整条变灰、按钮换成「↩️ 撤销」，看得见也点得回来。 */
     .id-actions .btn-invalid {
       background: transparent;
@@ -2225,7 +2237,7 @@
   <!-- ✏️ 纠错：玩家把歌名 / 分类 / 日期改成正确的，或写一句说明，点「确定上报」送到后台；上报类型仍为 type='info'（内部键名不变），在「📌 问题上报」里归到「✏️ 纠错」这一类。 -->
   <div class="modal" id="infoErrorModal">
     <div class="modal-content">
-      <h2>✏️ 歌曲纠错</h2>
+      <h2 id="infoErrorTitle">✏️ 歌曲纠错</h2>
       <p class="ie-ids">涉及的 ID：<b id="infoErrIds">—</b></p>
       <div class="info-err-form">
         <div class="ie-field">
@@ -3153,7 +3165,7 @@ const AUX_TIMEOUT = 700;
               <div class="id-actions">
                 <button type="button" class="btn-copy" data-id="${sid}" aria-label="复制 ID ${sid}">📋 复制</button>
                 <button type="button" class="btn-play" data-id="${sid}" aria-label="试听 ${sid}">🔗 试听</button>
-                ${group.ids.length > 1 ? `<button type="button" class="btn-info-single" data-id="${sid}" title="只改这个 ID 的歌名 / 分类 / 日期" aria-label="纠错 ID ${sid} 的歌名分类日期">✏️ 纠错</button>` : ''}
+                ${group.ids.length > 1 ? `<button type="button" class="btn-info-single" data-id="${sid}" title="只改这个 ID 的歌名 / 分类 / 日期" aria-label="纠错此 ID ${sid} 的歌名分类日期">✏️ 纠错<span class="scope-mark">此</span>ID</button>` : ''}
                 <button type="button" class="btn-invalid${reported ? ' reported' : ''}" data-id="${sid}" data-name="${safeName}" data-category="${catStrEsc}" title="${reported ? '撤销无效上报' : '上报无效'}" aria-label="${reported ? '撤销 ID ' + sid + ' 的无效上报' : '上报 ID ' + sid + ' 无效'}" aria-pressed="${reported}">${reported ? '↩️ 撤销' : '🚫 无效处理'}</button>
               </div>
             </div>
@@ -3168,7 +3180,7 @@ const AUX_TIMEOUT = 700;
           <div class="group-header">
             <div class="group-name">${nameHtml}</div>
             <div class="group-actions">
-              <button type="button" class="btn-info-error" title="纠错">✏️ 纠错</button>
+              <button type="button" class="btn-info-error" data-group-mode="${isMulti ? 'group' : 'single'}" title="${isMulti ? '纠错这一组同名 ID 的歌名 / 分类' : '纠错这个 ID 的歌名 / 分类 / 日期'}">✏️ 纠错<span class="scope-mark">${isMulti ? '组' : '此'}</span>ID</button>
             </div>
             <span class="group-category">${escapeHtml(displayCategoryLabel(catStr))}</span>
           </div>
@@ -3236,7 +3248,9 @@ const AUX_TIMEOUT = 700;
       btn.setAttribute('aria-disabled', blocked ? 'true' : 'false');
       btn.title = blocked
         ? '先撤回无效上报'
-        : '纠错';
+        : (btn.dataset.groupMode === 'group'
+            ? '纠错这一组同名 ID 的歌名 / 分类'
+            : '纠错这个 ID 的歌名 / 分类 / 日期');
     }
 
     function openInfoError(btn) {
@@ -3294,6 +3308,13 @@ const AUX_TIMEOUT = 700;
 
       /* 日期只有单个 ID 时能改：同一组里不同 ID 的发布日期可能各不相同，不能整组套一个日期。 */
       const single = list.length === 1;
+      /* 弹窗标题跟入口一致：单条 = 纠错此ID，整组 = 纠错组ID（「此 / 组」同样高亮）。 */
+      const titleEl = document.getElementById('infoErrorTitle');
+      if (titleEl) {
+        titleEl.innerHTML = single
+          ? '✏️ 纠错<span class="scope-mark">此</span>ID'
+          : '✏️ 纠错<span class="scope-mark">组</span>ID';
+      }
       const dateFields = document.getElementById('infoErrDateFields');
       const pubInput = document.getElementById('infoErrPublishedAt');
       const addInput = document.getElementById('infoErrAddedAt');

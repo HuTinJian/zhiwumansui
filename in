@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>织雾满穗</title>
+
+  <meta name="description" content="织雾满穗 —— 一个持续生长的个人站点：资料库、在线小工具，以及各种打开就能用的东西。">
+  <meta name="keywords" content="织雾满穗,在线工具,资料库,个人网站">
+  <meta name="author" content="HuTinJian">
+  <!-- 主题色跟随宣纸 / 墨夜（common.js 切换主题时会覆盖） -->
+  <meta name="theme-color" content="#F5F0E6">
+  <meta name="color-scheme" content="light dark">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="织雾满穗">
+  <meta property="og:description" content="一个持续生长的个人站点：资料库、在线小工具，以及各种打开就能用的东西。">
+  <meta property="og:image" content="images/developer.png">
+
+  <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- 主题引导：在样式渲染前确定明暗，避免闪白 -->
+  <script>
+    (function () {
+      try {
+        var t = null;
+        try { t = localStorage.getItem('zm_theme'); } catch (e) {}
+        /* localStorage 在手机系统浏览器（无痕 / 隐私 / 被清理）里可能读不到，
+                   这里补一层 cookie 兜底，读写口径与 js/common.js 一致。
+                   回退：删掉这个 if 块，并把上一行改回
+                   var t = localStorage.getItem('zm_theme'); */
+        if (t !== 'dark' && t !== 'light') {
+          try {
+            var mc = document.cookie.match(/(?:^|;\s*)zm_theme=(dark|light)(?:;|$)/);
+            if (mc) t = mc[1];
+          } catch (e) {}
+        }
+        if (t !== 'dark' && t !== 'light') {
+          t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+        }
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+
+  <style>
+    /* ========== 布局 ========== */
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 20px 40px;
+    }
+
+    /* ========== Hero ========== */
+    .hero {
+      position: relative;
+      isolation: isolate;
+      text-align: center;
+      padding: 72px 0 54px;
+    }
+    /* 背景一枚极淡的「穗」字水印：只描边不上色，像宣纸上压出的暗纹。
+       不挡内容（z-index:-1 且在 isolation 内），手机缩小一档。 */
+    .hero::before {
+      content: '穗';
+      position: absolute;
+      right: 3%;
+      top: 2%;
+      z-index: -1;
+      font-family: var(--serif);
+      font-size: clamp(180px, 26vw, 330px);
+      font-weight: 700;
+      line-height: 1;
+      color: transparent;
+      -webkit-text-stroke: 1px rgba(var(--gold-rgb), 0.16);
+      opacity: 0.9;
+      pointer-events: none;
+      user-select: none;
+    }
+    [data-theme="dark"] .hero::before {
+      -webkit-text-stroke-color: rgba(var(--gold-rgb), 0.18);
+    }
+    @media (max-width: 600px) {
+      .hero::before { font-size: 150px; right: -8px; top: 18px; opacity: 0.7; }
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      color: var(--primary-ink);
+      background: var(--bg-tint);
+      border: 1px solid var(--border);
+      padding: 5px 15px;
+      border-radius: var(--radius-pill);
+      margin-bottom: 20px;
+      animation: fadeInUp 0.6s var(--ease-out) backwards;
+    }
+    .hero-eyebrow .dot {
+      position: relative;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+      flex-shrink: 0;
+    }
+    /* 呼吸的光圈改用「缩放的伪元素」，不再动画 box-shadow ——
+       改 box-shadow 每帧都要重绘，改 transform 则由显卡处理。 */
+    .hero-eyebrow .dot::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: var(--success);
+      animation: dotPulse 2.6s ease-out infinite;
+    }
+    @keyframes dotPulse {
+      0%   { transform: scale(1);   opacity: 0.7; }
+      70%  { transform: scale(3.4); opacity: 0; }
+      100% { transform: scale(3.4); opacity: 0; }
+    }
+
+    .hero h1 {
+      font-size: clamp(2.3rem, 7vw, 3.7rem);
+      font-weight: 800;
+      letter-spacing: -1.5px;
+      line-height: 1.15;
+      margin-bottom: 14px;
+      background: linear-gradient(120deg, var(--primary) 0%, var(--accent) 38%, var(--gold) 70%, var(--primary) 100%);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      cursor: pointer;
+      user-select: none;
+      display: inline-block;
+      transition: transform var(--dur) var(--ease-bounce), background-position 0.8s var(--ease-soft);
+      /* 只保留一次性的入场动画。
+         这里原来还挂着一个「无限循环流动」的渐变动画，它每一帧都要重绘整行大标题，
+         是首页持续存在的性能开销；鼠标悬停时的渐变位移已经足够好看了。 */
+      animation: titlePop 0.8s var(--ease-bounce) backwards;
+    }
+    .hero h1:hover { transform: rotate(-2deg) scale(1.04); background-position: 100% center; }
+    .hero h1:active { transform: rotate(1.5deg) scale(0.97); }
+
+    @keyframes titlePop {
+      0%   { opacity: 0; transform: scale(0.72) translateY(-16px); }
+      60%  { opacity: 1; transform: scale(1.04) translateY(2px); }
+      100% { transform: scale(1) translateY(0); }
+    }
+
+    /* 「预览版」三个字跟在标题后面：标题 h1 是 inline-block，
+           所以这个 span 会紧挨在「织雾满穗」右边同一行。 */
+    .hero-ver-badge {
+      display: inline-block;
+      vertical-align: middle;
+      margin-left: 10px;
+      padding: 3px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--primary-ink);
+      background: var(--bg-tint);
+      border: 1px dashed var(--primary-light);
+      border-radius: var(--radius-pill);
+      white-space: nowrap;
+    }
+    @media (max-width: 480px) {
+      .hero-ver-badge { margin-left: 7px; padding: 2px 9px; font-size: 0.72rem; }
+    }
+
+    /* ========== 🌸 关于我 ==========
+           位置沿用原来「📢 公告条」：紧跟 <nav> 之后的一条通栏，不滚、不点。
+           内容只说一件事：站主是学生，网站的事只能周末（主要周六）处理。
+           【回退办法】从 git 上一个版本取回 .site-announce 那整段与
+             <button id="siteAnnounce"> 即可。 */
+    .about-strip {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      margin: 0;
+      padding: 10px 18px;
+      background: var(--bg-tint);
+      border-bottom: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+    }
+    .about-strip-badge {
+      flex-shrink: 0;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      /* 底是 --primary（浅色墨 / 深色月白），字必须用 --bg 才能永远反色；
+         用 --text-on-accent 在深色主题下是「奶白压米白」，会看不清。 */
+      color: var(--bg);
+      background: var(--primary);
+      padding: 4px 11px;
+      border-radius: var(--radius-pill);
+      white-space: nowrap;
+    }
+    .about-strip-text {
+      margin: 0;
+      font-size: 0.9rem;
+      font-weight: 500;
+      line-height: 1.7;
+      color: var(--text);
+    }
+    .about-strip-text b { color: var(--accent); font-weight: 800; }
+    @media (max-width: 600px) {
+      .about-strip { padding: 8px 12px; gap: 8px; align-items: flex-start; }
+      .about-strip-badge { font-size: 0.7rem; padding: 3px 8px; }
+      .about-strip-text { font-size: 0.86rem; line-height: 1.68; }
+    }
+
+    /* ========== 🐧 QQ 群卡片（首页右侧） ==========
+       宽屏：固定在右侧中间，卡片里直接露出二维码缩略图，点开是完整大图。
+       窄屏（<1320）：收成右下角一枚小按钮，避免挡住正文；点开同样是大图。
+       只放在首页，别的页面不出现。 */
+    .qq-side {
+      position: fixed;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 80;
+      width: 136px;
+    }
+    .qq-side-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      width: 100%;
+      padding: 11px 10px 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 0;                 /* 站主：QQ 群也用方框小卡片，不要圆角 */
+      box-shadow: var(--shadow-sm);
+      color: var(--text);
+      font: inherit;
+      text-align: center;
+      cursor: pointer;
+      transition: transform var(--dur) var(--ease-bounce), box-shadow var(--dur) var(--ease-soft), border-color var(--dur) var(--ease-soft);
+    }
+    .qq-side-btn:hover {
+      transform: translateY(-3px);
+      border-color: var(--primary-light);
+      box-shadow: var(--shadow);
+    }
+    .qq-side-btn:active { transform: translateY(0) scale(0.98); }
+    .qq-side-btn:focus-visible { outline: 2px solid var(--primary-light); outline-offset: 3px; }
+    /* 全站按钮统一层在 css/style.css 里写了 border-radius: 4px（选择器带 button:not(...)），
+       这里用 id 把 QQ 卡片压回直角，和赞助卡「方正」同一个做法。 */
+    #qqGroupBtn { border-radius: 0 !important; }
+    .qq-side-head {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--primary-ink);
+      letter-spacing: 0.3px;
+    }
+    .qq-side-qr {
+      display: block;
+      width: 108px;
+      height: auto;
+      padding: 4px;
+      /* 二维码必须浅底才扫得出；用暖白令牌，深色下也不会是一块刺眼的纯白 */
+      background: var(--text-on-accent);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    .qq-side-no {
+      font-size: 0.72rem;
+      line-height: 1.4;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .qq-side-hint { font-size: 0.7rem; line-height: 1.4; color: var(--text); }
+
+    @media (max-width: 1319px) {
+      .qq-side {
+        top: auto;
+        bottom: 84px;
+        right: 14px;
+        transform: none;
+        width: auto;
+      }
+      /* 窄屏也保持「方框小卡片」：一颗 66×66 的方块，图标在上、字在下 */
+      .qq-side-btn {
+        flex-direction: column;
+        justify-content: center;
+        gap: 2px;
+        width: 66px;
+        height: 66px;
+        padding: 6px 4px;
+        border-radius: 0;
+      }
+      .qq-side-qr,
+      .qq-side-no,
+      .qq-side-hint { display: none; }
+      .qq-side-head {
+        flex-direction: column;
+        gap: 1px;
+        font-size: 0.76rem;
+        line-height: 1.2;
+      }
+    }
+    @media (max-width: 600px) {
+      .qq-side { bottom: 78px; right: 12px; }
+      .qq-side-btn { width: 62px; height: 62px; padding: 5px 3px; }
+    }
+
+    /* QQ 群二维码弹窗 */
+    .qq-modal { max-width: 440px; text-align: center; }
+    .qq-modal h2 { margin-bottom: 6px; }
+    .qq-modal .qq-modal-sub {
+      margin: 0 0 14px;
+      font-size: 0.86rem;
+      line-height: 1.7;
+      color: var(--text);
+    }
+    .qq-modal-img { display: block; }
+    .qq-modal-img img {
+      display: block;
+      width: 100%;
+      max-width: 300px;
+      height: auto;
+      margin: 0 auto;
+      padding: 6px;
+      background: var(--text-on-accent);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .qq-modal .qq-modal-no {
+      margin: 12px 0 16px;
+      font-size: 0.82rem;
+      color: var(--text);
+    }
+    .qq-modal .qq-modal-no b { color: var(--primary-ink); font-variant-numeric: tabular-nums; }
+
+    .hero .subtitle {
+      color: var(--text);
+      font-size: 1.06rem;
+      margin-bottom: 10px;
+      min-height: 1.8em;
+      letter-spacing: 0.6px;
+      animation: fadeInUp 0.7s var(--ease-out) 0.15s backwards;
+    }
+    .hero .subtitle .caret {
+      display: inline-block;
+      width: 2px;
+      height: 1.05em;
+      vertical-align: -0.16em;
+      margin-left: 3px;
+      background: var(--primary);
+      animation: caretBlink 1s steps(1) infinite;
+    }
+    @keyframes caretBlink { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
+
+    .hero .hero-desc {
+      color: var(--text);
+      font-size: 0.95rem;
+      line-height: 1.9;
+      max-width: 560px;
+      margin: 0 auto 30px;
+      animation: fadeInUp 0.7s var(--ease-out) 0.25s backwards;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      animation: fadeInUp 0.7s var(--ease-out) 0.32s backwards;
+    }.hero-actions .btn { padding: 12px 30px; }
+
+    /* ========== ☕ 赞助卡（「开始逛逛」和 B 站横幅之间） ==========
+       站主要求：这张卡就放在 hero 按钮下面、B 站关注横幅上面，位置固定在这儿。
+       点它 = 打开 #sponsorEntryModal（两条通用权益 + 去爱发电），页面本身不收钱。
+       数字只有一个来源：js/common.js 的 SITE_COST / fillSponsorTotal 回填
+       data-site-cost / data-site-cost-date / data-sponsor-total，
+       HTML 里写的数字只是没脚本时的兜底（改数字记得一起改）。
+       回退：删掉 .hero-sponsor* 这几条样式 + #heroSponsorCard 那段 HTML + #sponsorEntryModal。 */
+    .hero-sponsor-wrap {
+      display: flex;
+      justify-content: center;
+      margin-top: 26px;
+      animation: fadeInUp 0.7s var(--ease-out) 0.38s backwards;
+    }
+    .hero-sponsor {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      max-width: 100%;
+      padding: 12px 20px 12px 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 0;                 /* 站主要求方正，不要圆角 */
+      box-shadow: var(--shadow-sm);
+      font-family: var(--font);
+      font-size: inherit;
+      text-align: left;
+      color: inherit;
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      transition: transform var(--dur) var(--ease-bounce), box-shadow var(--dur) var(--ease-soft), border-color var(--dur) var(--ease-soft);
+    }
+    /* 全局「按钮胶囊化」规则带 !important，这里用 id 把圆角压回直角 */
+    #heroSponsorBtn { border-radius: 0 !important; }
+    .hero-sponsor:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: var(--primary-light); }
+    .hero-sponsor:active { transform: translateY(0) scale(0.98); }
+    .hero-sponsor:focus-visible { outline: 2px solid var(--primary-light); outline-offset: 3px; }
+    /* 左边方块：内联爱心 SVG + 「爱发电」字标，颜色走 --gold-ink，深浅主题自动变 */
+    .hero-sponsor-mark {
+      width: 76px; height: 76px; flex-shrink: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      background: var(--bg-tint); border: 1px solid var(--border);
+      color: var(--gold-ink);
+    }
+    .hero-sponsor-mark svg { width: 30px; height: 30px; display: block; }
+    .hero-sponsor-mark-t { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.5px; line-height: 1; }
+    .hero-sponsor-txt { display: flex; flex-direction: column; gap: 2px; }
+    .hero-sponsor-t { font-size: 0.9rem; font-weight: 700; color: var(--text); }
+    .hero-sponsor-s { font-size: 0.8rem; color: var(--text); line-height: 1.65; }
+    .hero-sponsor-h { font-size: 0.74rem; color: var(--text); }
+    /* 右边金额块：和文案用一条竖虚线隔开，两笔账并排 + 一行共用的核对日期 */
+    .hero-sponsor-stats {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      margin-left: 4px;
+      padding-left: 18px;
+      border-left: 1px dashed var(--border);
+      white-space: nowrap;
+    }
+    .hero-sponsor-nums { display: flex; align-items: center; gap: 18px; }
+    .hero-sponsor-cost { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+    .hero-sponsor-cost b { font-size: 1.16rem; font-weight: 800; color: var(--gold-ink); letter-spacing: -0.3px; }
+    .hero-sponsor-cost-d { font-size: 0.7rem; color: var(--text); }
+    .hero-sponsor-cost-got b { color: var(--success); }
+    .hero-sponsor-stats-date { letter-spacing: 0.2px; }
+    /* ≤768px：金额块换到下一行，竖虚线改横虚线（手机上不会被挤成一条长药丸） */
+    @media (max-width: 768px) {
+      .hero-sponsor { display: flex; flex-wrap: wrap; width: 100%; padding: 10px 14px 10px 10px; gap: 11px; }
+      .hero-sponsor-wrap { padding: 0 2px; }
+      .hero-sponsor-mark { width: 62px; height: 62px; }
+      .hero-sponsor-mark svg { width: 24px; height: 24px; }
+      .hero-sponsor-txt { flex: 1 1 0; min-width: 0; }
+      .hero-sponsor-stats {
+        flex: 1 1 100%;
+        margin-left: 0;
+        padding: 8px 0 2px;
+        border-left: none;
+        border-top: 1px dashed var(--border);
+        gap: 4px;
+      }
+      .hero-sponsor-nums { gap: 22px; }
+      .hero-sponsor-cost { flex-direction: row; align-items: baseline; gap: 8px; }
+      .hero-sponsor-cost b { font-size: 1.05rem; }
+    }
+
+    /* 赞助弹窗：权益不分金额大小，所有赞助者都只有两条；付钱去爱发电 */
+    .modal-content.sponsor-modal { max-width: 520px; text-align: left; }
+    .sponsor-modal h2 { margin: 0 0 8px; font-size: 1.15rem; }
+    .modal-content .sponsor-modal-sub { margin: 0; color: var(--text); font-size: 0.9rem; line-height: 1.7; }
+    .sponsor-benefits {
+      margin: 14px 0 18px; padding: 12px 16px;
+      background: var(--bg-tint); border: 1px solid var(--border);
+    }
+    .sponsor-benefits-t { margin: 0; font-size: 0.86rem; font-weight: 700; color: var(--text); }
+    .sponsor-benefits ul { margin: 8px 0 0; padding: 0; list-style: none; }
+    .sponsor-benefits li { font-size: 0.88rem; line-height: 1.95; color: var(--text); }
+    .sponsor-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .sponsor-actions .btn { flex: 1 1 200px; }
+    .sponsor-close { width: 100%; margin-top: 10px; }
+
+    /* ========== 区块标题 ========== */
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      margin: 56px 0 20px;
+      flex-wrap: wrap;
+    }
+    .section-head h2 {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.3px;
+    }
+    .section-head .hint {
+      font-size: 0.84rem;
+      color: var(--text);
+    }
+    .section-head::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      min-width: 30px;
+      background: linear-gradient(90deg, var(--border), transparent);
+    }
+
+    /* ========== 📺 关注我的哔哩哔哩 ==========
+           一条细横幅：图标 + 标题 + 一句说明 + 小按钮，桌面上一行放得下。
+           主页地址不铺在页面上，挂在整块的 title 与按钮的无障碍标签上
+           （鼠标悬停能看到、读屏也能读）；按钮直接跳过去。
+           约束：所有页脚下面不许再放任何东西，保持现状 —— 这个入口只在 <main> 里。
+           求关注的入口只保留这一条，别再往别处塞。 */
+    .bili-follow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 20px auto 4px;
+      max-width: 720px;
+      padding: 9px 14px;
+      background: var(--bg-card);
+      border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--border));
+      border-radius: var(--radius-pill);
+      box-shadow: var(--shadow);
+      row-gap: 6px;
+      flex-wrap: wrap;
+    }
+    .bili-follow-icon { flex-shrink: 0; font-size: 1.05rem; line-height: 1; }
+    .bili-follow-main { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 9px; flex-wrap: wrap; }
+    .bili-follow-main h2 {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .bili-follow-main p {
+      font-size: 0.78rem;
+      line-height: 1.5;
+      color: var(--text);
+    }
+    .bili-follow-main p b { color: var(--primary-ink); font-weight: 800; }
+    /* 窄屏那句更短的说明：默认不显示，600px 以下换成它（见下面的媒体查询） */
+    .bili-follow-short { display: none; }
+    .bili-follow-btn {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 13px;
+      border-radius: var(--radius-pill);
+      /* 墨色小印：改用主题令牌。深色主题下会自动变成「月白底 + 墨字」，
+         不会像固定深墨那样和深色卡片糊成一片。 */
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: var(--bg);
+      font-weight: 800;
+      font-size: 0.78rem;
+      text-decoration: none;
+      white-space: nowrap;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.25s var(--ease-bounce), box-shadow var(--dur) var(--ease-soft);
+    }
+    .bili-follow-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-hover);
+      color: var(--bg);
+    }
+    .bili-follow-btn:active { transform: scale(0.98); }
+    @media (max-width: 600px) {
+      .bili-follow { margin-top: 14px; padding: 8px 11px; gap: 7px; row-gap: 4px; }
+      .bili-follow-icon { font-size: 1rem; }
+      .bili-follow-main { gap: 6px; }
+      .bili-follow-main h2 { font-size: 0.78rem; }
+      .bili-follow-main p { font-size: 0.72rem; }
+      .bili-follow-full { display: none; }
+      .bili-follow-short { display: inline; }
+      .bili-follow-btn { padding: 5px 11px; font-size: 0.72rem; }
+    }
+
+    /* ========== 卡片 ========== */
+    .content-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      position: relative;
+      overflow: hidden;
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 26px 24px 22px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.4s var(--ease-out), box-shadow var(--dur) var(--ease-soft), border-color var(--dur) var(--ease-soft);
+      /* 用 backwards 而不是 both：both 会把最终关键帧的 transform 锁死，
+         导致鼠标跟随的三维倾斜和 :hover 位移全部失效 */
+      animation: cardRise 0.6s var(--ease-out) backwards;
+    }
+    .card:nth-child(1) { animation-delay: 0.36s; }
+    .card:nth-child(2) { animation-delay: 0.44s; }
+    .card:nth-child(3) { animation-delay: 0.52s; }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 4px;
+      background: linear-gradient(90deg, var(--primary), var(--accent), var(--gold));
+      opacity: 0;
+      transition: opacity var(--dur) var(--ease-soft);
+    }
+    .card:hover {
+      box-shadow: var(--shadow-hover);
+      border-color: color-mix(in srgb, var(--gold) 60%, var(--border));
+    }
+    .card:hover::before { opacity: 1; }
+    .card:active { transform: translateY(2px) scale(0.97) !important; transition: transform 0.12s var(--ease-soft); }
+
+    .card .card-icon {
+      width: 48px; height: 48px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.55rem;
+      margin-bottom: 14px;
+      background: linear-gradient(135deg, var(--bg-tint), var(--bg-soft));
+      border: 1px solid var(--border);
+      transition: transform 0.4s var(--ease-bounce), box-shadow var(--dur) var(--ease-soft);
+    }
+    .card:hover .card-icon {
+      transform: translateY(-3px) rotate(-8deg) scale(1.08);
+      box-shadow: 0 8px 20px rgba(var(--gold-rgb), 0.28);
+    }
+
+    .card .card-tag {
+      display: inline-block;
+      padding: 3px 12px;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+      background: var(--bg-tint);
+      color: var(--primary-ink);
+      align-self: flex-start;
+      transition: transform var(--dur) var(--ease-bounce);
+    }
+    .card:hover .card-tag { transform: scale(1.08) rotate(-3deg); }
+
+    .card h3 {
+      font-size: 1.18rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text);
+      line-height: 1.4;
+    }
+    .card p {
+      font-size: 0.89rem;
+      color: var(--text);
+      line-height: 1.7;
+      margin-bottom: 16px;
+      flex: 1;
+    }
+    .card .card-meta {
+      font-size: 0.78rem;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+    }
+    .card .card-meta .arrow {
+      margin-left: auto;
+      color: var(--primary-ink);
+      font-weight: 700;
+      transition: transform var(--dur) var(--ease-bounce);
+    }
+    .card:hover .card-meta .arrow { transform: translateX(5px); }
+
+    /* ========== 特性 ========== */
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+    }
+    .feature {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      transition: transform var(--dur) var(--ease-bounce), border-color var(--dur) var(--ease-soft), box-shadow var(--dur) var(--ease-soft);
+    }
+    .feature:hover {
+      transform: translateY(-4px);
+      border-color: var(--primary-light);
+      box-shadow: var(--shadow);
+    }
+    .feature .f-icon { font-size: 1.35rem; line-height: 1; flex-shrink: 0; margin-top: 2px; }
+    .feature h4 { font-size: 0.96rem; font-weight: 700; margin-bottom: 4px; color: var(--text); }
+    .feature p { font-size: 0.83rem; color: var(--text); line-height: 1.6; }
+
+    /* 开发者与支持者卡片：样式在 css/style.css 里统一维护 */
+
+    /* ========== 响应式 ========== */
+    @media (max-width: 768px) {
+      .container { padding: 0 16px 32px; }
+      .hero { padding: 46px 0 34px; }
+      .hero .subtitle { font-size: 0.96rem; }
+      .hero .hero-desc { font-size: 0.88rem; }.hero-actions .btn { flex: 1 1 140px; padding: 12px 20px; }
+      .section-head { margin: 42px 0 16px; }
+      .content-grid { grid-template-columns: 1fr; }
+      .nav-brand .brand-text { display: none; }
+    }
+
+    @media (max-width: 480px) {
+      .hero h1 { letter-spacing: -0.5px; }
+      .card { padding: 22px 18px 18px; }
+    }
+  </style>
+</head>
+<body>
+
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <!-- ==================== 顶部导航栏 ==================== -->
+  <nav class="navbar has-brand" aria-label="站点导航">
+    <a class="nav-brand" href="./">
+      <img class="brand-mark" src="images/favicon.svg" alt="" width="26" height="26">
+      <span class="brand-text">织雾满穗</span>
+    </a>
+    <!-- 带导航栏的三个页面（首页 / 鸣谢 / 法律）导航保持一致。 -->
+    <ul class="nav-links">
+      <li><a href="./" class="active" aria-current="page">🏠 首页</a></li>
+      <li><a href="thanks">❤️ 鸣谢</a></li>
+      <li><a href="law">⚖️ 法律</a></li>
+    </ul>
+  </nav>
+
+  <!-- ==================== 🌸 关于我 ====================
+       原来的「📢 公告条」整块删掉了；同一个位置改成这条静态说明。
+       只写站主的可支配时间，不滚动、不点击、也不再有公告弹窗。
+       【回退办法】从 git 上一个版本取回 <button id="siteAnnounce"> 与对应 CSS/JS。 -->
+  <div class="about-strip" role="note" aria-label="关于我">
+    <span class="about-strip-badge">🌸 关于我</span>
+    <p class="about-strip-text">
+      网站上的所有事情，我<b>只能周末处理，主要是周六</b>；其余时间要学习。
+      消息可能回得慢一点，请见谅 —— 周末我会统一看。
+    </p>
+  </div>
+
+  <!-- ==================== 主内容 ==================== -->
+  <main class="container" id="main">
+
+    <!-- Hero -->
+    <section class="hero">
+      <span class="hero-eyebrow"><span class="dot" aria-hidden="true"></span><span>持续更新中</span></span>
+
+      <h1 id="mainTitle" title="点我三下有惊喜">织雾满穗</h1><span class="hero-ver-badge">预览版</span>
+
+      <p class="subtitle"><span id="typedText"></span><span class="caret" aria-hidden="true"></span></p>
+      <p class="hero-desc">
+        一个小而认真的个人站点。<br>
+        这里会陆续放上各种资料库和在线小工具，不追求数量，只求打开就能用。
+      </p><div class="hero-actions">
+        <a class="btn btn-primary" href="#explore">🚀 开始逛逛</a>
+        <!-- 功能建议按钮用专用的 .zb-suggest（护眼暖金，见 css/style.css）：
+                     2026-11-23 站主要求把原来的「🔗 分享本站」换成这个入口，
+                     颜色改成护眼的金色。点开是「第几章 / 第一章的【卡片】 / 昵称 / 建议」
+                     表单，提交到 /api/suggestions/submit。
+                     ⚠ 类名 / 属性刻意不叫 share —— 电脑上的广告拦截插件常按「class 里有没有 share」
+                        隐藏元素（曾出现「手机端有、电脑端没有」）；分享弹窗代码仍在
+                        js/common.js 的 0.7 节，只是首页不再有它的入口。 -->
+        <button type="button" class="btn zb-suggest" data-suggest
+                title="有想法？点这里告诉站主">💡 功能建议</button>
+      </div>
+
+      <!-- ☕ 赞助卡：站主要求放在「开始逛逛」和 B 站关注横幅之间（2026-11-14）。
+           点它打开 #sponsorEntryModal（两条通用权益 + 去爱发电），页面不收钱。
+           数字由 js/common.js 回填，HTML 里的值是没脚本时的兜底。 -->
+      <div class="hero-sponsor-wrap" id="heroSponsorCard">
+        <button type="button" class="hero-sponsor" id="heroSponsorBtn"
+                aria-label="打开赞助说明（去爱发电支持本站）">
+          <!-- 左边图标位：内联爱心 SVG（Feather heart），颜色走 currentColor -->
+          <span class="hero-sponsor-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                 stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+            <span class="hero-sponsor-mark-t">爱发电</span>
+          </span>
+          <span class="hero-sponsor-txt">
+            <span class="hero-sponsor-t">☕ 请我喝一杯</span>
+            <span class="hero-sponsor-s">这个站是业余时间一个人做的，AI 调用费都是自己掏的</span>
+            <span class="hero-sponsor-h">点开看看怎么支持 →</span>
+          </span>
+          <span class="hero-sponsor-stats">
+            <span class="hero-sponsor-nums">
+              <span class="hero-sponsor-cost">
+                <b data-site-cost>¥348.31</b>
+                <span class="hero-sponsor-cost-d">共花费</span>
+              </span>
+              <span class="hero-sponsor-cost hero-sponsor-cost-got">
+                <b data-sponsor-total>¥25.00</b>
+                <span class="hero-sponsor-cost-d">收到赞助</span>
+              </span>
+            </span>
+            <span class="hero-sponsor-cost-d hero-sponsor-stats-date">截至 <span data-site-cost-date>2027-01-01</span></span>
+          </span>
+        </button>
+      </div>
+
+    </section>
+
+    <!-- ==================== 📺 关注我的哔哩哔哩 ====================
+             一条细横幅（一行放得下）。
+             约束：所有页脚下面都没有任何东西，保持现状 → 只在 <main> 里，页脚不动。
+             文案要点：① 说清「为什么值得关注」（粉丝到 Lv2 解锁合集 → 歌单整理成合集）；
+             ② 明说「不用投币」；③ 主页地址挂在 title 与按钮的无障碍标签上（悬停可见、读屏可读）。 -->
+    <section class="bili-follow reveal" aria-labelledby="biliFollowTitle"
+             title="我的 B 站主页：space.bilibili.com/1270782400">
+      <span class="bili-follow-icon" aria-hidden="true">📺</span>
+      <div class="bili-follow-main">
+        <h2 id="biliFollowTitle">关注我的哔哩哔哩</h2>
+        <p>
+          <span class="bili-follow-full">粉丝到 <b>Lv2</b> 就能解锁「合集」，我就把歌单整理成合集 · 不用投币</span>
+          <!-- 窄屏换更短的一句（CSS 里按 600px 切换）：手机上整块才不会被挤成三行 -->
+          <span class="bili-follow-short">到 <b>Lv2</b> 解锁合集 · 不用投币</span>
+        </p>
+      </div>
+      <a class="bili-follow-btn" href="https://space.bilibili.com/1270782400"
+         target="_blank" rel="noopener noreferrer"
+         aria-label="在新标签页打开我的哔哩哔哩个人主页（space.bilibili.com/1270782400）">去 B 站关注 →</a>
+    </section>
+
+    <!-- 「关于我」只在导航栏正下方那一条；这里不再放 —— 别再加回来，否则首页会出现两条。 -->
+
+    <!-- 赞助者名单只在 thanks.html；首页从此不出现名单。
+             金额数字的唯一来源是 js/common.js 的 SITE_COST。 -->
+
+    <!-- 内容卡片 -->
+    <div class="section-head reveal" id="explore">
+      <h2>🧭 开始探索</h2>
+    </div>
+
+    <div class="content-grid" id="contentGrid">
+      <!-- 卡片1：Roblox ID 宝库 -->
+      <a class="card" href="roblox_music"
+         data-title="Roblox ID 宝库"
+         data-category="游戏"
+         data-tags="Roblox 音乐ID 游戏 音乐 代码 宝库 音效 歌单">
+        <span class="card-icon" aria-hidden="true">🎮</span>
+        <span class="card-tag">🎮 资料库</span>
+        <h3>Roblox ID 宝库</h3>
+        <p>Roblox 游戏内可用的音乐与音效 ID，欢迎进群投稿补充；支持关键词搜索、分类筛选、一键复制、收藏与个人隔离区。</p>
+        <div class="card-meta">
+          <span>📅 持续更新</span>
+          <span>·</span>
+          <span>🍃 手机也能用</span>
+          <span class="arrow" aria-hidden="true">→</span>
+        </div>
+      </a>
+
+      <!-- 怀旧版入口：旧版是独立静态副本，放在 legacy/ 下的旧版目录（目录名带发布日期），
+                 不改动新版任何功能。卡片样式复用本页 .card，只是多一个入口，
+                 不参与搜索 / 筛选（本页没有搜索）。
+                 回退：删掉这一整段 <a class="card"> 即可，其余代码无需改动。 -->
+      <a class="card" href="legacy/2026-08-25/"
+         data-title="怀旧版 · 2026 年 8 月 25 日"
+         data-category="时光机"
+         data-tags="怀旧 旧版 2026 回忆 时光机 老网站">
+        <span class="card-icon" aria-hidden="true">🕰️</span>
+        <span class="card-tag">🕰️ 时光机</span>
+        <h3>怀旧版 · 2026 年 8 月 25 日</h3>
+        <p>回到网站刚起步时的样子：粉色界面、旧版宝库和旧版反馈页。旧版只作定格展示，不再更新。</p>
+        <div class="card-meta">
+          <span>📅 已定格</span>
+          <span>·</span>
+          <span>🕰️ 只读体验</span>
+          <span class="arrow" aria-hidden="true">→</span>
+        </div>
+      </a>
+
+    </div>
+
+    <!-- 特性 -->
+    <div class="section-head reveal">
+      <h2>✨ 这个小站的特点</h2>
+    </div>
+    <div class="feature-grid">
+      <div class="feature reveal" data-reveal-delay="0">
+        <span class="f-icon" aria-hidden="true">⚡</span>
+        <div>
+          <h4>打开就能用</h4>
+          <p>不必注册、不必下载、不必装插件 —— 点开就是全部。</p>
+        </div>
+      </div>
+      <div class="feature reveal" data-reveal-delay="60">
+        <span class="f-icon" aria-hidden="true">📱</span>
+        <div>
+          <h4>手机也顺手</h4>
+          <p>小屏单独调过：按钮够大、列表清爽；机器吃力时自动收掉花哨动效。</p>
+        </div>
+      </div>
+      <div class="feature reveal" data-reveal-delay="120">
+        <span class="f-icon" aria-hidden="true">🌗</span>
+        <div>
+          <h4>亮暗随你</h4>
+          <p>宣纸白底或墨夜底，跟随系统也行；动效与字号也能调，选过一次就记住。</p>
+        </div>
+      </div>
+      <div class="feature reveal" data-reveal-delay="180">
+        <span class="f-icon" aria-hidden="true">🔒</span>
+        <div>
+          <h4>不收集隐私</h4>
+          <p>不要账号、不挂广告；收藏与偏好只留在你自己的浏览器里，换台设备就重新开始。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 开发者与支持者 -->
+    <div class="credits-section reveal">
+      <div class="credits-card">
+        <img class="credits-icon" src="images/developer.png" alt="开发者图标" width="48" height="48" loading="lazy">
+        <div class="credits-info">
+          <span class="credits-label">开发者</span>
+          <span class="credits-name">织雾满穗</span>
+          <span class="credits-en">HuTinJian</span>
+        </div>
+      </div>
+      <div class="credits-card">
+        <img class="credits-icon" src="images/deepseek.png" alt="支持者图标" width="48" height="48" loading="lazy">
+        <div class="credits-info">
+          <span class="credits-label">支持者</span><span class="credits-name">DeepSeek-V4.1-Flash-1017</span>
+          <span class="credits-en">AI Assistant</span>
+        </div>
+      </div><!-- 这排是「开发者 / 支持者」，不放收款入口；赞助入口在 hero 里「开始逛逛」下面那张卡，别在这里重复。 -->
+    </div>
+  </main>
+
+  <!-- 赞助弹窗：点首页那张赞助卡打开。权益不分金额大小，所有赞助者都只有下面两条；
+       真正付钱去爱发电，这里不收集任何支付信息。 -->
+  <div class="modal" id="sponsorEntryModal" role="dialog" aria-modal="true"
+       aria-labelledby="sponsorEntryTitle" aria-hidden="true">
+    <div class="modal-content sponsor-modal">
+      <h2 id="sponsorEntryTitle">☕ 请我喝一杯</h2>
+      <p class="sponsor-modal-sub">这个站是业余时间一个人做的，AI 调用费都是自己掏的。赞助走爱发电。</p>
+      <div class="sponsor-benefits">
+        <p class="sponsor-benefits-t">赞助权益</p>
+        <ul>
+          <li>· 加入感谢名单，公开鸣谢</li>
+          <li>· 加入专属社区</li>
+        </ul>
+      </div>
+      <div class="sponsor-actions">
+        <a class="btn btn-primary" href="https://afdian.com/a/HuTinJianZW" target="_blank" rel="noopener noreferrer">☕ 去爱发电赞助</a>
+      </div>
+      <button type="button" class="btn btn-secondary sponsor-close"
+              onclick="closeModal('sponsorEntryModal')">关闭</button>
+    </div>
+  </div>
+
+
+  <!-- ==================== 🐧 QQ 群卡片 ====================
+       位置：首页右侧（宽屏固定在右中，窄屏收成右下角小按钮）。
+       卡片里直接露出二维码缩略图；点开 #qqGroupModal 看完整大图。
+       【回退办法】删掉 .qq-side / #qqGroupModal 两段 + 底部 qqGroup 绑定即可。 -->
+  <div class="qq-side">
+    <button type="button" class="qq-side-btn" id="qqGroupBtn"
+            aria-haspopup="dialog" aria-controls="qqGroupModal"
+            aria-label="打开 ZhiMist QQ 群二维码">
+      <span class="qq-side-head"><span aria-hidden="true">🐧</span> QQ 群</span>
+      <img class="qq-side-qr" src="images/qq-group-zmist.jpg" alt="ZhiMist QQ 群二维码" width="520" height="592" loading="lazy" decoding="async">
+      <span class="qq-side-no">群号 <b>1125311966</b></span>
+      <span class="qq-side-hint">查看大图 →</span>
+    </button>
+  </div>
+
+  <div class="modal" id="qqGroupModal" role="dialog" aria-modal="true" aria-labelledby="qqGroupTitle">
+    <div class="modal-content qq-modal">
+      <h2 id="qqGroupTitle">🐧 ZhiMist QQ 群</h2>
+      <p class="qq-modal-sub">加歌、报 BUG、提意见都可以在群里说。</p>
+      <a class="qq-modal-img" href="images/qq-group-zmist.jpg" target="_blank" rel="noopener noreferrer">
+        <img src="images/qq-group-zmist.jpg" alt="ZhiMist QQ 群二维码（群号 1125311966）" width="520" height="592" decoding="async">
+      </a>
+        <p class="qq-modal-no">群号 <b>1125311966</b></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('qqGroupModal')">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 页脚 ==================== -->
+  <!-- 页脚：四个页面统一只剩版权行 + 三行（法律定位 / 隐私说明 / 联系站长）。
+         分享入口只在首页 hero 那颗按钮上，页脚不放分享链接。
+         ⚠️ 页脚【下面】一个字都没有，别把这三行挪到 </footer> 后面。 -->
+  <footer class="footer">
+
+    <!-- 横版品牌作为页脚主展示；浅 / 深两套，≤640px 换紧凑版。
+             回退：删掉这个 .footer-brand 块 + css/style.css 里的 .footer-brand 规则即可。 -->
+    <div class="footer-brand" aria-label="织雾满穗 · ZhiMist">
+      <img class="fb-full fb-light" src="images/brand/logo-lockup-light.svg" alt="织雾满穗 · ZhiMist" width="760" height="170" loading="lazy" decoding="async">
+      <img class="fb-full fb-dark" src="images/brand/logo-lockup-dark.svg" alt="织雾满穗 · ZhiMist" width="760" height="170" loading="lazy" decoding="async">
+      <img class="fb-compact fb-light" src="images/brand/logo-lockup-compact-light.svg" alt="织雾满穗 · ZhiMist" width="360" height="96" loading="lazy" decoding="async">
+      <img class="fb-compact fb-dark" src="images/brand/logo-lockup-compact-dark.svg" alt="织雾满穗 · ZhiMist" width="360" height="96" loading="lazy" decoding="async">
+    </div>
+    <p>© <span id="year">2026</span> 织雾满穗 · 用知识照亮世界</p>
+    <!-- 这三行是拿来补法律漏洞的，不是装饰，别删：
+         ① 联系方式：《信息网络传播权保护条例》第 23 条给「提供搜索/链接服务」的免责前提是
+            「接到权利人通知后断开链接」—— 没有联系方式就收不到通知，免责前提直接落空
+            （《民法典》第 1195 条的「及时采取必要措施」同理）。有异议、要下架内容都走这里。
+         ② 法律定位：白纸黑字写明「只提供跳转 Roblox 官方页面的链接，不存储、不传播任何音频文件」，
+            与 roblox_music.html 风险弹窗最后那句口径一致（那是本站现在唯一站得住的说法）。
+         ③ 隐私说明：对应《个人信息保护法》第 17 条的告知义务；本站真实数据口径见
+            js/common.js 的 getClientId()（只在浏览器本地存随机 ID）与
+            functions/api/_utils.js 的 clientIp()（IP 只用于内存限速、不落库）。 -->
+    <p class="footer-legal">
+      本站仅提供<b>跳转 Roblox 官方页面</b>的链接，<b>不存储、不传播任何音频文件</b>；试听与下载都在 Roblox 官网完成。<br>
+      完整法律条文（著作权法 / 信息网络传播权保护条例 / 民法典 / 刑法等）见 <a href="law">⚖️ 法律与风险提示</a>。<br>
+      隐私说明：本站只在你的浏览器本地保存一个<b>随机 ID</b>；「💡 功能建议」只保存你自愿填写的<b>昵称与建议内容</b>，服务端不保存 IP，也不收集手机号等其它个人信息。<br>
+      联系站长（权利人有异议、要求下架内容请直接找我；<b>收到通知后我们会立即断开相关链接</b>）：<a href="mailto:2560803486@qq.com">2560803486@qq.com</a> · QQ：<span>2560803486</span>
+    </p>
+  </footer>
+
+  <script src="js/common.js"></script>
+  <script src="js/turnstile.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    /* ============================================================
+       首页交互
+       ============================================================ */
+    (function () {
+      'use strict';
+
+      var $ = function (id) { return document.getElementById(id); };
+      var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      $('year').textContent = new Date().getFullYear();
+
+      /* 后台入口：连点标题 3 次 */
+      setupAdminEntry('mainTitle');
+
+      /* 版本更新检查 */
+      checkPageUpdate('index');
+
+      /* 🐧 QQ 群卡片：点开二维码大图（弹窗本体就是页面里的 #qqGroupModal） */
+      (function qqGroupCard() {
+        var btn = $('qqGroupBtn');
+        if (!btn) return;
+        btn.addEventListener('click', function () {
+          if (typeof window.openModal === 'function') window.openModal('qqGroupModal');
+        });
+      })();
+
+      /* ☕ 赞助卡：点开赞助弹窗（弹窗本体在页脚上面 #sponsorEntryModal） */
+      (function heroSponsor() {
+        var btn = $('heroSponsorBtn');
+        if (!btn) return;
+        btn.addEventListener('click', function () {
+          if (typeof window.openModal === 'function') window.openModal('sponsorEntryModal');
+        });
+      })();
+
+      /* ---------- 副标题打字机 ---------- */
+      (function typewriter() {
+        var el = $('typedText');
+        var text = '织梦疾追星斗近，拨云终揽霁光欣';
+        if (!el) return;
+        if (reduceMotion) { el.textContent = text; return; }
+
+        var i = 0;
+        (function step() {
+          el.textContent = text.slice(0, ++i);
+          if (i < text.length) setTimeout(step, 110);
+        })();
+      })();
+
+      /* ---------- 卡片：轻微的三维倾斜（只在电脑上） ---------- */
+      var cards = Array.prototype.slice.call(document.querySelectorAll('#contentGrid .card'));
+      if (!reduceMotion && window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
+        cards.forEach(function (card) {
+          card.addEventListener('mousemove', function (e) {
+            var rect = card.getBoundingClientRect();
+            var px = (e.clientX - rect.left) / rect.width;
+            var py = (e.clientY - rect.top) / rect.height;
+            var rx = (0.5 - py) * 5;
+            var ry = (px - 0.5) * 5;
+            card.style.transform = 'perspective(900px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) translateY(-6px)';
+          });
+          card.addEventListener('mouseleave', function () { card.style.transform = ''; });
+        });
+      }
+    })();
+  </script>
+  <!-- 书卷层：设置面板 / 章节题签 / 目录 / 幕号 / 返回第一章（defer：不挡渲染） -->
+  <script src="js/book.js" defer></script>
+<!-- Cloudflare Pages Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "944b453b1b2644bd912dce0f67a17eb8"}'></script><!-- Cloudflare Pages Analytics --></body>
+</html>
