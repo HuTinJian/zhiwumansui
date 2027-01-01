@@ -266,11 +266,11 @@
       display: block;
       width: 108px;
       height: auto;
-      padding: 4px;
-      /* 二维码必须浅底才扫得出；用暖白令牌，深色下也不会是一块刺眼的纯白 */
-      background: var(--text-on-accent);
+      padding: 0;
+      /* 图片自带深色底与圆角，不再额外垫浅底 */
+      background: transparent;
       border: 1px solid var(--border);
-      border-radius: 6px;
+      border-radius: 8px;
     }
     .qq-side-no {
       font-size: 0.72rem;
@@ -326,13 +326,13 @@
     .qq-modal-img img {
       display: block;
       width: 100%;
-      max-width: 300px;
+      max-width: 240px;
       height: auto;
       margin: 0 auto;
-      padding: 6px;
-      background: var(--text-on-accent);
+      padding: 0;
+      background: transparent;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 12px;
     }
     .qq-modal .qq-modal-no {
       margin: 12px 0 16px;
@@ -982,7 +982,7 @@
             aria-haspopup="dialog" aria-controls="qqGroupModal"
             aria-label="打开 ZhiMist QQ 群二维码">
       <span class="qq-side-head"><span aria-hidden="true">🐧</span> QQ 群</span>
-      <img class="qq-side-qr" src="images/qq-group-zmist.jpg" alt="ZhiMist QQ 群二维码" width="520" height="592" loading="lazy" decoding="async">
+<img class="qq-side-qr" src="images/qq-group-zmist.jpg" alt="ZhiMist QQ 群二维码" width="720" height="1280" loading="lazy" decoding="async">
       <span class="qq-side-no">群号 <b>1125311966</b></span>
       <span class="qq-side-hint">查看大图 →</span>
     </button>
@@ -993,7 +993,7 @@
       <h2 id="qqGroupTitle">🐧 ZhiMist QQ 群</h2>
       <p class="qq-modal-sub">加歌、报 BUG、提意见都可以在群里说。</p>
       <a class="qq-modal-img" href="images/qq-group-zmist.jpg" target="_blank" rel="noopener noreferrer">
-        <img src="images/qq-group-zmist.jpg" alt="ZhiMist QQ 群二维码（群号 1125311966）" width="520" height="592" decoding="async">
+<img src="images/qq-group-zmist.jpg" alt="ZhiMist QQ 群二维码（群号 1125311966）" width="720" height="1280" decoding="async">
       </a>
         <p class="qq-modal-no">群号 <b>1125311966</b></p>
       <div class="modal-actions">
