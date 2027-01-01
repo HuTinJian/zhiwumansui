@@ -39,7 +39,7 @@ function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-async function controlHealthy() {
+export async function controlHealthy() {
   if (Date.now() - controlCache.at < CONTROL_TTL_MS) return controlCache.ok;
   let ok = false;
   for (const id of CONTROL_IDS) {
@@ -55,7 +55,7 @@ async function controlHealthy() {
 }
 
 /* 判一条：只用「两个独立接口都指向同一结论」的证据，其它都算 unknown。 */
-async function judgeOne(id, trustUpstream) {
+export async function judgeOne(id, trustUpstream) {
   let code = await fetchDeliveryStatus(id);
   if (code === 429) {
     await sleep(700);

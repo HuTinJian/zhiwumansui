@@ -34,7 +34,6 @@
 ├── thanks.html                ❤️ 鸣谢名单（页内三个切换：👑 赞助者 / 🎮 Roblox ID 宝库 / 🙏 玩家感谢）
 ├── admin.html                 后台管理页（需登录，标签栏 4 个标签：卡片 / 鸣谢 / 功能建议 / 数据统计）
 ├── law.html                   ⚖️ 法律页（站点定位 / 隐私说明 / 联系方式）
-├── support.html               赞助登记页（填爱发电订单号，等站主核对）
 ├── 404.html                   找不到页面时显示的页面（Cloudflare Pages 会自动使用它）
 ├── css/                       样式
 │   ├── style.css              全站共用样式（颜色、按钮、弹窗、主题、精简模式）
@@ -47,6 +46,7 @@
 │   └── ...                    其它页面脚本
 ├── data/
 │   ├── roblox_music.json      站点内置的歌曲数据（静态、只读）
+│   ├── roblox_music_dates.json 音频日期表：id → [Roblox 官方发布日期, 本站收录日期]
 │   ├── sponsors.json          👑 赞助者底档（静态、只读；后台加的那些存在 D1 里）
 │   ├── thanks.json            🎮 Roblox ID 宝库（鸣谢名单）的本地档案（静态、只读；结构同 GET /api/thanks）
 │   ├── thanks-players.json    🙏 玩家感谢的本地档案（静态、只读）
@@ -65,7 +65,6 @@
 │       │                      _actions.js（下架 / 驳回的共享 SQL）/ _audit.js（上报后的自动审核）
 │       ├── hot/               list.js（公开榜单）/ report.js（上报）/ delete.js（后台清榜）
 │       ├── notices/           mine.js（后台公告）
-│       ├── sponsor/           list.js / register.js（登记订单）/ handle.js（核对）
 │       ├── suggestions/       submit.js（公开提交）/ list.js / handle.js（后台）/ health.js（自检建表）/ _schema.js（自动建表）
 │       ├── thanks.js          鸣谢名单（GET 公开，POST 需登录）
 │       ├── updates.js         版本公告（GET 公开，写需登录；**页面已改读 data/updates.json，这里只当备胎**）
@@ -76,7 +75,7 @@
 ├── d1-drop-visits.sql         老库清理用：删掉 visit_sources（2026-11-21 线上已执行，全新部署不需要）
 ├── d1-add-feature-suggestions.sql  老库升级用：只建「功能建议」表 + 索引（可重复执行）
 ├── _headers                   Cloudflare Pages 静态资源响应头（安全头 + 缓存策略）
-├── _redirects                 旧地址跳转：/sponsor → 鸣谢页（301）
+├── _redirects                 旧地址跳转：/sponsor、/support → 鸣谢页（301），/emergency/* → 首页（302）
 ├── robots.txt                 「请勿抓取」声明（挡规矩的 AI 采集爬虫，2026-10-05 新增）
 ├── .gitignore                 忽略 .dev.vars（本地密钥）等
 └── README.md                  本文件
@@ -478,9 +477,9 @@ Cloudflare 面板 → Workers & Pages → 本项目 → **Settings → Enable ac
 | **网站标题 / 分享时的描述** | 各 HTML 的 `<head>` | 搜 `<meta name="description"` 和 `<meta property="og:`。**⚠️ 2026-10-10：`roblox_music.html` 里那两处「收录 2900+ 个」早就过时了，已改成 `4799+`（对应当时 `data/roblox_music.json` 的条数）** —— 数据条数变了就顺手把这两个数字一起改。**别用 JS 动态改 `og:description`**：微信 / QQ / Twitter / Facebook 的分享卡片抓取器不执行 JS，动态写进去它们看不到，对搜索与分享有效的只有写死的静态值 |
 | **「到目前一共花了多少钱」这个数字** | `js/common.js` 最上面的 `SITE_COST` | 这个数字现在**只在首页赞助卡右边的金额块里显示**（`.hero-sponsor-stats`，占位属性 `data-site-cost` / `data-site-cost-date`；2026-11-14 赞助卡从鸣谢页搬回首页，放在「开始逛逛」和 B 站关注横幅之间）。要改数字就改 `amount` 这一行，顺便把 `checkedAt` 改成核对当天的日期，HTML 里那份没脚本时的兜底也一起改。历年核对记录见本节末尾的流水。 |
 | **「收到多少赞助」这个数字** | `js/common.js` 里的 `fillSponsorTotal()`（**不用手改**） | 首页赞助卡右边那笔「收到赞助」（占位属性 `data-sponsor-total`），**每次打开现算**：`/api/thanks` 里 `category = '👑 赞助者'` 的 `platform` 金额 + 底档 `data/sponsors.json` 的 `amount`，按名字去重、同名以 D1 为准。接口挂掉时保留 HTML 里写死的兜底数字。 |
-| **赞助入口（爱发电）/ 想换收款方式** | `index.html` 的 `#heroSponsorCard` + `js/common.js` | **2026-11-14 站主要求：赞助入口搬回首页，放在「开始逛逛」和 B 站关注横幅之间**（鸣谢页那张已移除）。卡片是 `.hero-sponsor`（白底直边、边长 76px 的爱发电标 + 两笔账，手机上金额块换到下一行），点它打开赞助弹窗（两条所有赞助者通用的权益 + 去爱发电 + 去登记）；**换地址只改 `index.html` 里这处地址（弹窗里的按钮也是）**。二维码图 `images/sponsor-qrcode*.png` 仍在仓库里，只是不再被任何页面引用。 |
+| **赞助入口（爱发电）/ 想换收款方式** | `index.html` 的 `#heroSponsorCard` + `js/common.js` | **2026-11-14 站主要求：赞助入口搬回首页，放在「开始逛逛」和 B 站关注横幅之间**（鸣谢页那张已移除）。卡片是 `.hero-sponsor`（白底直边、边长 76px 的爱发电标 + 两笔账，手机上金额块换到下一行），点它打开赞助弹窗（两条所有赞助者通用的权益 + 去爱发电）；**换地址只改 `index.html` 里这处地址（弹窗里的按钮也是）**。二维码图 `images/sponsor-qrcode*.png` 仍在仓库里，只是不再被任何页面引用。 |
 | **老访客看不到新版新人弹窗** | `js/common.js` | 那个弹窗每个浏览器只弹一次。想让它对所有人再弹一遍，把 `PREVIEW_NOTICE_VERSION` 的版本号 **+1**（现在是 `'4'`，改成 `'5'` 即可） |
-| **赞助权益说明（已下线）** | 原 `sponsor.html` | **2026-11-07 站主说「不用了」，整页删除**；原入口（首页/鸣谢弹窗里的「看完整条款」）一并去掉。现在没有档位表：赞助卡直接跳爱发电；`/support` 只登记昵称、订单号、金额（选填）和两句话。想找回旧条款：`git show 58b4ad9:sponsor.html`（删除前最后一版）。 |
+| **赞助权益说明 / 赞助登记（已下线）** | 原 `sponsor.html`、`support.html` | 2026-11-07 删除赞助权益说明；2027-01-01 站主要求删除赞助登记：`/support` 页面、后台「✅ 赞助登记」面板、`functions/api/sponsor/*`、D1 `sponsor_regs` 表全部移除，首页赞助弹窗只剩「去爱发电赞助」，旧 `/support` 链接 301 到鸣谢页。赞助者名单与鸣谢不受影响。 |
 | **鸣谢名单（❤️ 独立页面）** | `thanks.html` + 后台「❤️ 鸣谢名单」 | 页面里**三个切换：👑 赞助者 / 🎮 Roblox ID 宝库 / 🙏 玩家感谢**（第三个是 2026-10-05 站主要求新增的；入口一直只在顶部导航栏，页脚链接已按站主要求删掉）。深链：`?tab=sponsors`（默认）/ `?tab=roblox` / `?tab=players`。宝库页原来那个鸣谢弹窗直接跳到这个页面，不再单独弹。 |
 | **「🙏 玩家感谢」这一栏怎么归类的** | `thanks.html` 的 `isPlayerThanks()` + `js/admin.js` 的 `isPlayerThanksCategory()` | 站主 2026-10-05：「鸣谢名单加一个『玩家感谢』，里面把 Roblox 里面的网站创新家弄到这里来」。**归属规则（两处必须完全一致，改一处要改两处）**：类别名**带 🙏**、或**含「玩家感谢」**、或**含「网站创新家」**的，属于「玩家感谢」栏；其余（除 👑 赞助者 / 🚫 已删除赞助者）留在「🎮 Roblox ID 宝库」。所以 `💡 网站创新家` 不用改数据库就自动搬过去了。当天稍后站主又要求删掉「自定义类别」，所以后台**不再**有「新类别自动补 🙏 前缀」那回事——归属规则现在只负责把已有类别分到对应那一栏。 |
 | **鸣谢页的排版：每个类别里的「人」分 3 列向下排** | `css/style.css` 的 `.thanks-groups` / `.thanks-people` / `.thanks-person`（+ `thanks.html` 渲染） | 站主 2026-10-05 前后提了三次，**以最后一次为准**：<br>① 「每个栏目的距离能不能增大一点？」→ 当时还是「类别并排成列」，列间距短暂改成 44px；<br>② 「roblox 感谢那一块，每个人的间距大一点」→ `.thanks-groups .thanks-person { padding: 8px 0 }`（原来 3px）：**同列人跟人之间 6px → 16px**（这条保留）；<br>③ **最终版**：「鸣谢名单的所有内容包括但不限于 Roblox ID 宝库、赞助者等，里面的人都要分为 3 列向下排，如果是像 🎬 ID公益UP主/作者 这样的，就按这个类型为一列向下排，每一列之间的间距要大」→<br>　· 每个类别（或赞助者那一整块）**自己占满一整行**、类别之间上下堆叠（`.thanks-groups { display:block }` + 相邻类别 `margin-top: 38px`）；<br>　· 块内的人用 CSS 多列 **`column-count: 3`**（多列的填充顺序天生就是「先往下、再往右」，正是站主要的「向下排」），**`column-gap: 56px`** 让三列一眼分得开，`break-inside: avoid` 保证一个人不会被拆到两列；<br>　· 窄屏降级：`≤900px` 2 列（gap 32px）、`≤480px` 1 列；<br>　· 赞助者那一栏（`.thanks-single`）同样是 3 列 —— 为此 `renderSponsors()` 补了一层 `.thanks-people` 包住人员行，**并且去掉了原来 640px 的限宽**（限宽会把 3 列挤成一团）。<br>⚠️ 后台的鸣谢列表用的是它自己的 `.list-item`，这一套与后台无关。 |
@@ -1649,7 +1648,7 @@ D1 里那两张表不会因为删代码自己消失 —— 去 Cloudflare → D1
 `git revert` 这次提交；被删文件都在 git 历史里（`git show <上一个提交>:suggest.html` 可取回）。D1 两张表如果还没 DROP，代码回退后照常能用；已经 DROP 的只能靠之前的导出备份恢复。
 
 
-### 19）2026-11-07：赞助登记（爱发电之后自己来登记）+ 赞助卡挪到鸣谢页
+### 19）2026-11-07：赞助登记（2027-01-01 已整块删除，以下为历史记录）+ 赞助卡挪到鸣谢页
 
 站主两句话：「赞助页面弄成点击那个『请我喝一杯』小卡片然后弹出」、
 「赞助的小卡片不要太明显，比如将它放到鸣谢名单，赞助者的上面」。
@@ -1819,7 +1818,7 @@ D1 里还没有 `sponsor_regs` 表，代码部署后**必须**去 Cloudflare →
 - 每页一章：题签「第一章 · 雾起」—— 一行小字 + 朱砂小印，39px 高，不抢正文；
   章名表 `CHAPTERS`、目录表 `TOC`，加一章只改这两处。
 - 板块自动编幕：`main .section-head` 依次加「第一幕 / 第二幕」；某块不想编号加 `data-no-act`。
-- 目录抽屉：导航「目录」拉出全书五章，当前章朱砂高亮；「上次读到第 N 幕」记在目录里。
+- 目录抽屉：导航「目录」拉出全书四章（原五章，`/support` 删除后剩四章），当前章朱砂高亮；「上次读到第 N 幕」记在目录里。
 - 章末翻章：上一章 · 目录 · 下一章（`buildPager`）；左下角「← 返回第一章 · 雾起」（`buildBackLink`）；
   后台也有一枚题签「案牍 · 掌灯」。
 
@@ -1869,9 +1868,9 @@ D1 里还没有 `sponsor_regs` 表，代码部署后**必须**去 Cloudflare →
 
 **② 弹窗（`js/common.js` 0.8 节）**
 
-- 字段：`分类 · 第几章`（第一章 · 雾起 / 第二章 · 拾穗 / 第三章 · 立规 / 第四章 · 结草 / 第五章 · 投桃，
+- 字段：`分类 · 第几章`（第一章 · 雾起 / 第二章 · 拾穗 / 第三章 · 立规 / 第四章 · 结草，
   外加「整站 / 不确定」）→ `具体位置`（第一章多一层【卡片】，从首页 `#contentGrid` 的实际卡片读：
-  Roblox ID 宝库 / 临界 · 紧急调度 / 怀旧版 · 时光机；有 `.section-head` 的章节再列出「第X幕 · 标题」）
+  Roblox ID 宝库 / 怀旧版 · 时光机；有 `.section-head` 的章节再列出「第X幕 · 标题」）
   → `你的名字`（≤40 字，昵称即可）→ `建议内容`（≤500 字，保留换行）。
 - 打开时默认落到「你正在读的章 / 幕」；切章节会异步读取对应页面的真实卡片 / 幕，失败就只留
   「整章 / 不确定」，不挡提交。提交成功把表单换成「🌸 建议收到啦」，只清正文、名字留着方便再提一条。
@@ -1926,3 +1925,26 @@ D1 里还没有 `sponsor_regs` 表，代码部署后**必须**去 Cloudflare →
 - 回退：改动前的 7 个文件备份在
   `归档\2026-11-23-000049-首页建议按钮\`；只撤入口就把 `index.html` 那颗按钮改回
   `<button class="btn zb-invite" data-invite>🔗 分享本站</button>` 即可（CSS / JS 都不用删）。
+
+
+### 24）2027-01-01：删除网站设置 / 赞助登记 / 临界游戏 + 投稿自动审核 + 音频发布日期
+
+- **删除网站后台「⚙️ 网站设置」**：`admin.html` 标签与面板、`js/admin.js` 设置逻辑、`js/site-settings.js`、
+  `functions/api/settings.js`、D1 `site_settings` 表、各页 `data-site-setting*` 属性全部移除；
+  页面恢复 HTML 里写死的文案与联系方式（费用数字仍由 `js/common.js` 的 `SITE_COST` 回填）。
+- **删除「赞助登记」**：`support.html`、`functions/api/sponsor/*`、后台「✅ 赞助登记」面板与确认弹窗、
+  D1 `sponsor_regs` 表全部移除；首页赞助弹窗去掉「去登记」，`_redirects` 加 `/support /thanks 301`。
+  赞助入口（爱发电）、赞助者底档与鸣谢名单保留。
+- **删除卡片游戏《临界 · 紧急调度》**：`emergency/` 整个目录、首页入口卡片、书卷层卡片映射、
+  `_headers` 的 `/emergency/` 规则移除；`_redirects` 加 `/emergency / 302` 与 `/emergency/* / 302` 到首页。
+- **玩家投稿自动审核**：新增 `functions/api/songs/_auto_review.js` 与 `_submission_store.js`；
+  与无效上报自动审核共用 `invalid/_audit.js` 的判据：明确有效自动通过进 `songs_extra`，
+  明确无效标 `rejected`，限速/超时/401/5xx 或对照组不通时留 `pending` 给站长。
+  投稿提交后用 `waitUntil` 后台审核；后台「📥 玩家投稿」新增「🤖 自动审核」按钮（每次最多 10 条）。
+  已存在 `songs_extra` 的 ID 不覆盖歌名分类，只清投稿行；隔离区 ID 不通过。
+- **音频发布日期**：`songs_extra` 新增 `published_at` 列（`migrations.sql` 第 11 组）；
+  静态主库 + D1 的日期放在 `data/roblox_music_dates.json`（id → [官方发布日, 本站收录日]）；
+  前台每个 ID 下方显示「📅 发布 YYYY-MM-DD · 收录 YYYY-MM-DD」，拿不到官方日期显示「未知」。
+  `/api/songs/list` 与 `/api/songs/export` 返回 `createdAt` / `publishedAt`，导出文件名保持原样：
+  `admin_quarantine-时间.json` / `roblox_music-时间.json` / `sponsors-时间.json` / `thanks-时间.json` / `thanks-players-时间.json`。
+- **备份**：`E:\.dsh\归档\2027-01-01-131909-织雾满穗-五项改版\before.zip`（git HEAD）+ `d1-before.json`。

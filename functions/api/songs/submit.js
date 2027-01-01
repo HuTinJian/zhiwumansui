@@ -22,6 +22,7 @@ import {
   requireSameOrigin,
   turnstileRejection
 } from '../_utils.js';
+import { autoReviewSubmissions } from './_auto_review.js';
 
 /* 音乐 ID 形态：只收 9~20 位纯数字。
    真实的 Roblox 音频 ID 全是**纯数字**（data/roblox_music.json 里 4799 条实测
@@ -149,6 +150,24 @@ export async function onRequestPost(context) {
     for (const r of results) {
       if (r && r.meta && r.meta.changes > 0) added++;
       else duplicates++;
+    }
+
+    /* 新投稿交给后台自动审核：明确有效自动通过、明确无效自动驳回、不确定留待站长人工。
+       用 waitUntil 不拖慢访客提交；后台失败时投稿仍在 song_submissions 里，不会丢。
+       【回退办法】删掉下面这段与文件顶部的 import。 */
+    if (added > 0) {
+      try {
+        const ids = raw
+          .map(item => String(item && item.id !== undefined && item.id !== null ? item.id : '').trim())
+          .filter(id => ID_PATTERN.test(id));
+        const task = autoReviewSubmissions(env, { ids }).catch(err => {
+          console.error('[songs/submit] auto review failed', err);
+        });
+        if (typeof context.waitUntil === 'function') context.waitUntil(task);
+        else await task;
+      } catch (err) {
+        console.error('[songs/submit] auto review trigger', err);
+      }
     }
 
     return json({ ok: true, added, duplicates });

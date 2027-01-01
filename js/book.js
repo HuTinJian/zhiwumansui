@@ -187,18 +187,16 @@
     'roblox_music': { no: '第二章', seal: '二', title: '拾穗', note: '宝库 · 游戏里能用的音乐与音效' },
     'law': { no: '第三章', seal: '三', title: '立规', note: '法度 · 与音乐使用有关的条文' },
     'thanks': { no: '第四章', seal: '四', title: '结草', note: '鸣谢 · 这本书靠谁撑着' },
-    'support': { no: '第五章', seal: '五', title: '投桃', note: '登记 · 赞助与回礼' },
     'admin': { no: '案牍', seal: '案', title: '掌灯', note: '后台 · 替人守夜的地方' },
     '404': { no: '外篇', seal: '外', title: '迷途', note: '雾里的岔路' }
   };
 
-  /* 目录只列公开的五章；后台不进目录。顺序 = 翻章顺序 = 目录顺序。 */
+  /* 目录只列公开的四章；后台不进目录。顺序 = 翻章顺序 = 目录顺序。 */
   var TOC = [
     { file: '', key: 'index' },
     { file: 'roblox_music.html', key: 'roblox_music' },
     { file: 'law.html', key: 'law' },
-    { file: 'thanks.html', key: 'thanks' },
-    { file: 'support.html', key: 'support' }
+    { file: 'thanks.html', key: 'thanks' }
   ];
 
   function currentKey() {
@@ -313,13 +311,13 @@
     PAGER.next = TOC[idx + 1] ? hrefFor(TOC[idx + 1].file) : '';
   }
 
-  /* 页脚藏书印：一句「全书五章 · 第 3.x 版」 */
+  /* 页脚藏书印：一句「全书四章 · 第 3.x 版」 */
   function buildColophon() {
     var footer = $('.footer');
     if (!footer || $('.book-colophon', footer)) return;
     footer.appendChild(el('p', 'book-colophon',
       '<span class="cc-seal" aria-hidden="true">穗</span>' +
-      '<span class="cc-text">全书五章 · 第 ' + BOOK_VERSION + ' 版</span>'
+      '<span class="cc-text">全书四章 · 第 ' + BOOK_VERSION + ' 版</span>'
     ));
   }
 
@@ -390,7 +388,7 @@
           '<button type="button" class="bt-x" data-toc-close aria-label="关闭目录">×</button>' +
         '</div>' +
         '<ol class="bt-list">' + TOC.map(tocRow).join('') + '</ol>' +
-        '<p class="bt-foot">全书五章 · 读到哪一章，左上角的印会告诉你</p>' +
+        '<p class="bt-foot">全书四章 · 读到哪一章，左上角的印会告诉你</p>' +
       '</aside>'
     );
     tocEl.hidden = true;

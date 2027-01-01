@@ -402,8 +402,8 @@ function initShareTriggers() {
      站主要开始收集玩家对网站功能的任何建议。首页原来那颗
      「🔗 分享本站」按钮改成「💡 功能建议」，点开是这个表单。
    分类口径（与 js/book.js 的 CHAPTERS 同步）：
-     · 第几章：第一章 · 雾起 … 第五章 · 投桃；也可以选「整站 / 不确定」；
-     · 第一章再多一层「【卡片】」：Roblox ID 宝库 / 临界 · 紧急调度 / 怀旧版 · 时光机；
+     · 第几章：第一章 · 雾起 … 第四章 · 结草；也可以选「整站 / 不确定」；
+     · 第一章再多一层「【卡片】」：Roblox ID 宝库 / 怀旧版 · 时光机；
        其它章节如果页面里有 .section-head，也会列出「第几幕」。
    数据流向：POST /api/suggestions/submit → D1 的 feature_suggestions 表
      → 后台「💡 功能建议」面板。公开页面不显示任何建议。
@@ -415,8 +415,7 @@ const SUGGEST_CHAPTERS = [
   { key: 'index', label: '第一章 · 雾起' },
   { key: 'roblox_music', label: '第二章 · 拾穗' },
   { key: 'law', label: '第三章 · 立规' },
-  { key: 'thanks', label: '第四章 · 结草' },
-  { key: 'support', label: '第五章 · 投桃' }
+  { key: 'thanks', label: '第四章 · 结草' }
 ];
 
 /* 第一章那张卡片的顺序/名字从首页 #contentGrid 读，卡片改了不用改这里；
@@ -1499,7 +1498,6 @@ function initSuggestTriggers() {
       'thanks': 'thanks.html',
       'law': 'law.html',
       'admin': 'admin.html',
-      'emergency/': 'emergency/index.html',
       'legacy/2026-08-25/': 'legacy/2026-08-25/index.html'
     };
     /* 2026-11-07：建议 / 反馈两页已整块删除，这里对应的两条本地路径映射一并去掉。 */
@@ -2190,4 +2188,3 @@ function initSuggestTriggers() {
   }, { passive: true });
   */
 })();
-

@@ -902,33 +902,6 @@
       color: var(--text) !important;
     }
 
-    /* ⚙️ 网站设置表单 */
-    .settings-hint {
-      margin: -4px 0 16px;
-      font-size: 0.8rem;
-      line-height: 1.7;
-      color: var(--text-muted);
-    }
-    .settings-hint code { font-size: 0.92em; }
-    .settings-group { margin-top: 20px; }
-    .settings-group:first-child { margin-top: 0; }
-    .settings-group h3 {
-      margin: 0 0 12px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border);
-      font-size: 0.95rem;
-      color: var(--gold-ink);
-      font-family: "Songti SC", "Noto Serif SC", "SimSun", serif;
-    }
-    #siteSettingsForm .form-group { margin-bottom: 14px; }
-    #siteSettingsForm textarea { min-height: 76px; resize: vertical; }
-    #siteSettingsForm .settings-key {
-      display: block;
-      margin-top: 4px;
-      font-size: 0.68rem;
-      color: var(--text-muted);
-      font-family: ui-monospace, Consolas, monospace;
-    }
 </style>
 </head>
 <body>
@@ -949,7 +922,6 @@
       <button class="tab" data-panel="panel-thanks">❤️ 鸣谢名单</button>
       <button class="tab" data-panel="panel-suggestions">💡 功能建议</button>
       <button class="tab" data-panel="panel-stats">📈 数据统计</button>
-      <button class="tab" data-panel="panel-settings">⚙️ 网站设置</button>
     </div>
 
     <!-- 卡片管理 -->
@@ -1014,12 +986,13 @@
           </div>
           </div><!-- /#songs-list -->
 
-          <!-- 📥 玩家投稿：宝库页提交的 ID 先落这里；点「✅ 通过」才进 D1 歌曲列表（宝库立刻能搜到），点「🗑️ 不要」就丢掉。与「🎶 歌曲列表」是并列子标签。 -->
+          <!-- 📥 玩家投稿：宝库页提交的 ID 先落这里；新投稿会自动审核（有效通过 / 无效驳回 / 不确定留这里），也能点「🤖 自动审核」再跑一次。与「🎶 歌曲列表」是并列子标签。 -->
           <div class="subpanel" id="songs-submissions">
           <div class="panel-card">
             <h2>
               📥 玩家投稿
               <span class="head-actions">
+                <button class="btn btn-secondary" id="autoReviewSubmissionsBtn" title="用 Roblox 官方接口自动审核最多 10 条待审核投稿">🤖 自动审核</button>
                 <button class="btn btn-secondary" id="refreshSubmissionsBtn">🔄 刷新</button>
               </span>
             </h2>
@@ -1159,9 +1132,6 @@
         <button class="subtab" data-subpanel="thanks-panel">🎮 Roblox ID 宝库</button>
         <!-- 🙏 玩家感谢子面板：可增 / 改 / 删；鸣谢页第三个切换，「网站创新家」归在这里。类别只能从下拉现有项里选，不支持自定义类别。 -->
         <button class="subtab" data-subpanel="thanks-players">🙏 玩家感谢</button>
-        <!-- 赞助登记（爱发电没有回调，只能站内登记 + 人工核对）。
-        回退：删掉这一行按钮 + 下面 #sponsor-reg-panel 整块 + admin.js 里的四组函数 + #sponsorConfirmModal 即可。 -->
-        <button class="subtab" data-subpanel="sponsor-reg-panel">✅ 赞助登记</button>
       </div>
 
       <!-- 子面板 · 赞助者（底档只读 + D1 可增删改） -->
@@ -1245,38 +1215,6 @@
         </div>
       </div>
 
-      <!-- ✅ 赞助登记子面板：赞助者在 /support 填订单号 → 这里核对 → 点「确认入账」时后端才写进鸣谢名单（category=👑 赞助者）。爱发电没有订单回调，这一步只能人工。
-      回退：删掉这个 subpanel + 上面的子标签按钮 + js/admin.js 里 loadSponsorRegs / renderSponsorRegs / 四个动作函数 + #sponsorConfirmModal。 -->
-      <div class="subpanel" id="sponsor-reg-panel">
-        <div class="panel-card">
-          <h2>📈 数据统计</h2>
-          <div class="stat-grid">
-            <div class="stat-card">
-              <div class="num" id="statRegPending">-</div>
-              <div class="label">待核对</div>
-            </div>
-            <div class="stat-card">
-              <div class="num" id="statRegConfirmed">-</div>
-              <div class="label">已确认入账</div>
-            </div>
-            <div class="stat-card">
-              <div class="num" id="statRegRejected">-</div>
-              <div class="label">已标记无效</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="panel-card">
-          <h2>
-            <span class="head-actions">
-              <button class="btn btn-secondary" id="refreshSponsorRegsBtn">🔄 刷新</button>
-            </span>
-          </h2>
-          <div id="sponsorRegList">
-            <div class="loading">加载中...</div>
-          </div>
-        </div>
-      </div>
     </div>
 
     <!-- 💡 功能建议（2026-11-23）
@@ -1336,21 +1274,6 @@
 
 
         <!-- 2026-11-21：手机尺寸收集结束，「📱 玩家屏幕尺寸」整块已删除。 -->
-      </div>
-    </div>
-
-    <!-- 网站设置：首页标题 / 简介 / 花费 / 联系方式等，保存到 D1 的 site_settings -->
-    <div class="panel" id="panel-settings">
-      <div class="panel-card">
-        <h2>
-          ⚙️ 网站设置
-          <span class="head-actions">
-            <button class="btn btn-secondary" id="reloadSiteSettingsBtn">🔄 重新读取</button>
-            <button class="btn btn-primary" id="saveSiteSettingsBtn">💾 保存设置</button>
-          </span>
-        </h2>
-        <p class="settings-hint">这里改的是首页和宝库对外的文字、花费与联系方式；保存后刷新前台页面即可看到。带 HTML 的栏位支持 <code>&lt;br&gt;</code>、<code>&lt;b&gt;</code>。</p>
-        <div id="siteSettingsForm"><div class="empty-state">正在读取设置…</div></div>
       </div>
     </div>
 
@@ -1529,27 +1452,6 @@
       <div class="modal-actions">
         <button class="btn btn-secondary" id="cancelAddSponsor">取消</button>
         <button class="btn btn-gold" id="confirmAddSponsor">✅ 确认添加</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 确认赞助登记的弹窗：金额默认填登记时选的档位（自定义金额档必须手填）；感谢语默认用登记留言，可改成只在鸣谢页公开的版本。
-  回退：删掉这一整块 + js/admin.js 的 openRegConfirm / confirmReg。 -->
-  <div class="modal" id="sponsorConfirmModal">
-    <div class="modal-content">
-      <h2 id="sponsorConfirmTitle">✅ 确认入账</h2>
-      <p class="panel-desc" id="sponsorConfirmWho"></p>
-      <div class="form-group">
-        <label for="sponsorConfirmAmount">实收金额（元）</label>
-        <input type="text" id="sponsorConfirmAmount" placeholder="例如：25 或 ¥25.00（保存后统一成两位小数）" maxlength="30">
-      </div>
-      <div class="form-group">
-        <label for="sponsorConfirmMessage">公开感谢语（选填，会显示在鸣谢页）</label>
-        <textarea id="sponsorConfirmMessage" placeholder="留空就用登记时写的留言" maxlength="200" style="min-height:80px;"></textarea>
-      </div>
-      <div class="modal-actions">
-        <button class="btn btn-secondary" id="cancelSponsorConfirm">取消</button>
-        <button class="btn btn-gold" id="confirmSponsorConfirm">✅ 确认入账</button>
       </div>
     </div>
   </div>

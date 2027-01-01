@@ -379,7 +379,7 @@
 
     /* ========== ☕ 赞助卡（「开始逛逛」和 B 站横幅之间） ==========
        站主要求：这张卡就放在 hero 按钮下面、B 站关注横幅上面，位置固定在这儿。
-       点它 = 打开 #sponsorEntryModal（两条通用权益 + 去爱发电 / 去登记），页面本身不收钱。
+       点它 = 打开 #sponsorEntryModal（两条通用权益 + 去爱发电），页面本身不收钱。
        数字只有一个来源：js/common.js 的 SITE_COST / fillSponsorTotal 回填
        data-site-cost / data-site-cost-date / data-sponsor-total，
        HTML 里写的数字只是没脚本时的兜底（改数字记得一起改）。
@@ -464,7 +464,7 @@
       .hero-sponsor-cost b { font-size: 1.05rem; }
     }
 
-    /* 赞助弹窗：权益不分金额大小，所有赞助者都只有两条；付钱去爱发电，登记去 /support */
+    /* 赞助弹窗：权益不分金额大小，所有赞助者都只有两条；付钱去爱发电 */
     .modal-content.sponsor-modal { max-width: 520px; text-align: left; }
     .sponsor-modal h2 { margin: 0 0 8px; font-size: 1.15rem; }
     .modal-content .sponsor-modal-sub { margin: 0; color: var(--text); font-size: 0.9rem; line-height: 1.7; }
@@ -739,7 +739,7 @@
   <nav class="navbar has-brand" aria-label="站点导航">
     <a class="nav-brand" href="./">
       <img class="brand-mark" src="images/favicon.svg" alt="" width="26" height="26">
-      <span class="brand-text" data-site-setting="site.title">织雾满穗</span>
+      <span class="brand-text">织雾满穗</span>
     </a>
     <!-- 带导航栏的三个页面（首页 / 鸣谢 / 法律）导航保持一致。 -->
     <ul class="nav-links">
@@ -755,7 +755,7 @@
        【回退办法】从 git 上一个版本取回 <button id="siteAnnounce"> 与对应 CSS/JS。 -->
   <div class="about-strip" role="note" aria-label="关于我">
     <span class="about-strip-badge">🌸 关于我</span>
-    <p class="about-strip-text" data-site-setting-html="home.about">
+    <p class="about-strip-text">
       网站上的所有事情，我<b>只能周末处理，主要是周六</b>；其余时间要学习。
       消息可能回得慢一点，请见谅 —— 周末我会统一看。
     </p>
@@ -766,12 +766,12 @@
 
     <!-- Hero -->
     <section class="hero">
-      <span class="hero-eyebrow"><span class="dot" aria-hidden="true"></span><span data-site-setting="site.eyebrow">持续更新中</span></span>
+      <span class="hero-eyebrow"><span class="dot" aria-hidden="true"></span><span>持续更新中</span></span>
 
-      <h1 id="mainTitle" title="点我三下有惊喜" data-site-setting="site.title">织雾满穗</h1><span class="hero-ver-badge" data-site-setting="site.version">预览版</span>
+      <h1 id="mainTitle" title="点我三下有惊喜">织雾满穗</h1><span class="hero-ver-badge">预览版</span>
 
       <p class="subtitle"><span id="typedText"></span><span class="caret" aria-hidden="true"></span></p>
-      <p class="hero-desc" data-site-setting-html="home.desc">
+      <p class="hero-desc">
         一个小而认真的个人站点。<br>
         这里会陆续放上各种资料库和在线小工具，不追求数量，只求打开就能用。
       </p><div class="hero-actions">
@@ -788,7 +788,7 @@
       </div>
 
       <!-- ☕ 赞助卡：站主要求放在「开始逛逛」和 B 站关注横幅之间（2026-11-14）。
-           点它打开 #sponsorEntryModal（两条通用权益 + 去爱发电 / 去登记），页面不收钱。
+           点它打开 #sponsorEntryModal（两条通用权益 + 去爱发电），页面不收钱。
            数字由 js/common.js 回填，HTML 里的值是没脚本时的兜底。 -->
       <div class="hero-sponsor-wrap" id="heroSponsorCard">
         <button type="button" class="hero-sponsor" id="heroSponsorBtn"
@@ -840,7 +840,7 @@
           <span class="bili-follow-short">到 <b>Lv2</b> 解锁合集 · 不用投币</span>
         </p>
       </div>
-      <a class="bili-follow-btn" href="https://space.bilibili.com/1270782400" data-site-href="contact.biliUrl"
+      <a class="bili-follow-btn" href="https://space.bilibili.com/1270782400"
          target="_blank" rel="noopener noreferrer"
          aria-label="在新标签页打开我的哔哩哔哩个人主页（space.bilibili.com/1270782400）">去 B 站关注 →</a>
     </section>
@@ -864,30 +864,11 @@
         <span class="card-icon" aria-hidden="true">🎮</span>
         <span class="card-tag">🎮 资料库</span>
         <h3>Roblox ID 宝库</h3>
-        <p data-site-setting="roblox.intro">Roblox 游戏内可用的音乐与音效 ID，欢迎进群投稿补充；支持关键词搜索、分类筛选、一键复制、收藏与个人隔离区。</p>
+        <p>Roblox 游戏内可用的音乐与音效 ID，欢迎进群投稿补充；支持关键词搜索、分类筛选、一键复制、收藏与个人隔离区。</p>
         <div class="card-meta">
           <span>📅 持续更新</span>
           <span>·</span>
           <span>🍃 手机也能用</span>
-          <span class="arrow" aria-hidden="true">→</span>
-        </div>
-      </a>
-
-      <!-- 网页游戏《临界 · 紧急调度》入口。
-                 游戏是独立静态目录 emergency/，不依赖 Functions 或 D1，单人 / 联机都在浏览器里运行。
-                 回退：删掉这一整段 <a class="card"> 即可，其余代码与游戏目录都不用动。 -->
-      <a class="card" href="emergency/"
-         data-title="临界 · 紧急调度"
-         data-category="游戏"
-         data-tags="临界 紧急调度 911 应急 消防 警察 医疗 调度 游戏 联机 大世界">
-        <span class="card-icon" aria-hidden="true">🚨</span>
-        <span class="card-tag">🚨 在线游戏</span>
-        <h3>临界 · 紧急调度</h3>
-        <p>在织雾市 911 指挥中心接警、派车、控场：220×160 大世界，城区、乡下、工业区、监狱、机场、政务区、山区与海湾；单人生涯/无尽值班，或输入六位编号联机合作。</p>
-        <div class="card-meta">
-          <span>🆕 v2.2.3 车流人潮</span>
-          <span>·</span>
-          <span>📱 手机 / 电脑都能玩</span>
           <span class="arrow" aria-hidden="true">→</span>
         </div>
       </a>
@@ -970,7 +951,7 @@
   </main>
 
   <!-- 赞助弹窗：点首页那张赞助卡打开。权益不分金额大小，所有赞助者都只有下面两条；
-       真正付钱去爱发电，登记去 /support，这里不收集任何支付信息。 -->
+       真正付钱去爱发电，这里不收集任何支付信息。 -->
   <div class="modal" id="sponsorEntryModal" role="dialog" aria-modal="true"
        aria-labelledby="sponsorEntryTitle" aria-hidden="true">
     <div class="modal-content sponsor-modal">
@@ -985,7 +966,6 @@
       </div>
       <div class="sponsor-actions">
         <a class="btn btn-primary" href="https://afdian.com/a/HuTinJianZW" target="_blank" rel="noopener noreferrer">☕ 去爱发电赞助</a>
-        <a class="btn btn-secondary" href="support">✅ 我赞助过了，去登记</a>
       </div>
       <button type="button" class="btn btn-secondary sponsor-close"
               onclick="closeModal('sponsorEntryModal')">关闭</button>
@@ -1003,7 +983,7 @@
             aria-label="打开 ZhiMist QQ 群二维码">
       <span class="qq-side-head"><span aria-hidden="true">🐧</span> QQ 群</span>
       <img class="qq-side-qr" src="images/qq-group-zmist.jpg" alt="ZhiMist QQ 群二维码" width="520" height="592" loading="lazy" decoding="async">
-      <span class="qq-side-no">群号 <b data-site-setting="contact.qqGroup">1125311966</b></span>
+      <span class="qq-side-no">群号 <b>1125311966</b></span>
       <span class="qq-side-hint">查看大图 →</span>
     </button>
   </div>
@@ -1015,7 +995,7 @@
       <a class="qq-modal-img" href="images/qq-group-zmist.jpg" target="_blank" rel="noopener noreferrer">
         <img src="images/qq-group-zmist.jpg" alt="ZhiMist QQ 群二维码（群号 1125311966）" width="520" height="592" decoding="async">
       </a>
-      <p class="qq-modal-no">群号 <b data-site-setting="contact.qqGroup">1125311966</b></p>
+        <p class="qq-modal-no">群号 <b>1125311966</b></p>
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" onclick="closeModal('qqGroupModal')">关闭</button>
       </div>
@@ -1050,12 +1030,11 @@
       本站仅提供<b>跳转 Roblox 官方页面</b>的链接，<b>不存储、不传播任何音频文件</b>；试听与下载都在 Roblox 官网完成。<br>
       完整法律条文（著作权法 / 信息网络传播权保护条例 / 民法典 / 刑法等）见 <a href="law">⚖️ 法律与风险提示</a>。<br>
       隐私说明：本站只在你的浏览器本地保存一个<b>随机 ID</b>；「💡 功能建议」只保存你自愿填写的<b>昵称与建议内容</b>，服务端不保存 IP，也不收集手机号等其它个人信息。<br>
-      联系站长（权利人有异议、要求下架内容请直接找我；<b>收到通知后我们会立即断开相关链接</b>）：<a href="mailto:2560803486@qq.com" data-site-mailto="contact.email" data-site-setting="contact.email">2560803486@qq.com</a> · QQ：<span data-site-setting="contact.qqPersonal">2560803486</span>
+      联系站长（权利人有异议、要求下架内容请直接找我；<b>收到通知后我们会立即断开相关链接</b>）：<a href="mailto:2560803486@qq.com">2560803486@qq.com</a> · QQ：<span>2560803486</span>
     </p>
   </footer>
 
   <script src="js/common.js"></script>
-  <script src="js/site-settings.js"></script>
   <script src="js/turnstile.js"></script>
   <script src="js/auth.js"></script>
   <script>

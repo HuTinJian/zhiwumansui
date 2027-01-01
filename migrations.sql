@@ -152,33 +152,6 @@ DELETE FROM page_updates WHERE page_key IN ('suggest', 'feedback');
 -- DROP TABLE IF EXISTS feedback;
 
 
--- ---------- 第 7 组：赞助登记表 ----------
--- 为什么要它：爱发电没有对外回调接口，网站没法自动知道谁赞助了。
--- 于是 /support 让赞助者自己填「昵称 + 爱发电订单号」，先存这里等站主核对；
--- 站主在后台「❤️ 鸣谢名单 → ✅ 赞助登记」点确认，才会写进 thanks 表（鸣谢页）。
--- 可重复执行：CREATE IF NOT EXISTS / 索引同理，跑几次都不报错。
-CREATE TABLE IF NOT EXISTS sponsor_regs (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  nickname TEXT NOT NULL,
-  order_no TEXT NOT NULL,
-  tier TEXT NOT NULL DEFAULT 'custom',
-  message TEXT,          -- 想对站主说的话（只给站主看）
-  public_message TEXT,   -- 想对大家说的话（确认后写到鸣谢页）
-  status TEXT NOT NULL DEFAULT 'pending',
-  amount TEXT,
-  thanks_id INTEGER,
-  created_at TEXT DEFAULT (datetime('now', 'localtime')),
-  confirmed_at TEXT
-);
-
--- ⚠️ 如果你在 2026-11-07 早些时候已经建过这张表（旧版没有 public_message 列），
---    先单独跑这一句补列，再跑下面的索引（只会成功一次；报 duplicate column 说明已经补过）：
---    ALTER TABLE sponsor_regs ADD COLUMN public_message TEXT;
-
--- 同一张爱发电订单只能登记一次（服务端重复提交会返回 409，不会写两条）
-CREATE UNIQUE INDEX IF NOT EXISTS idx_sponsor_reg_order ON sponsor_regs(order_no);
-CREATE INDEX IF NOT EXISTS idx_sponsor_reg_status ON sponsor_regs(status, id);
-
 -- 如果 page_updates 里还留着 sponsor 这行旧公告，一并清掉；没有就什么也不做。
 DELETE FROM page_updates WHERE page_key = 'sponsor';
 
@@ -215,12 +188,9 @@ CREATE INDEX IF NOT EXISTS idx_feature_suggest_created ON feature_suggestions(cr
 --   真要删：ALTER TABLE invalid_reports DROP COLUMN info_diff;
 ALTER TABLE invalid_reports ADD COLUMN info_diff TEXT;
 
--- ---------- 第 10 组：网站设置（2026-12-12） ----------
--- 后台「⚙️ 网站设置」的数据表；一行 JSON，按 key 存页面可改内容。
--- 可重复执行。
--- 【回退办法】DROP TABLE IF EXISTS site_settings;
-CREATE TABLE IF NOT EXISTS site_settings (
-  id INTEGER PRIMARY KEY CHECK (id = 1),
-  data TEXT NOT NULL DEFAULT '{}',
-  updated_at TEXT DEFAULT (datetime('now', 'localtime'))
-);
+-- ---------- 第 11 组：歌曲官方发布日期（2027-01-01） ----------
+-- 前台宝库每个音频显示「发布 YYYY-MM-DD · 收录 YYYY-MM-DD」；
+-- published_at 存 Roblox 官方发布日期，created_at 仍作本站收录日期。
+-- ⚠️ 重复执行会报 duplicate column name: published_at —— 说明已经加过，跳过即可。
+-- 【回退办法】ALTER TABLE songs_extra DROP COLUMN published_at;
+ALTER TABLE songs_extra ADD COLUMN published_at TEXT;

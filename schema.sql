@@ -56,6 +56,7 @@ CREATE TABLE IF NOT EXISTS songs_extra (
   name TEXT NOT NULL,
   category TEXT DEFAULT '未分类',
   line_index INTEGER DEFAULT 100000,
+  published_at TEXT,   -- Roblox 官方发布日期（北京时间 YYYY-MM-DD；旧行/查不到时为空）
   created_at TEXT DEFAULT (datetime('now', 'localtime'))
 );
 
@@ -70,27 +71,11 @@ CREATE TABLE IF NOT EXISTS thanks (
   created_at TEXT DEFAULT (datetime('now', 'localtime'))
 );
 
--- 赞助登记（站内登记 + 站主后台人工核对，替代「爱发电没有回调」的空缺）
--- 流程：/support 填昵称 + 爱发电订单号 → 这里 pending → 后台确认后才写进 thanks 表
-CREATE TABLE IF NOT EXISTS sponsor_regs (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  nickname TEXT NOT NULL,
-  order_no TEXT NOT NULL,
-  tier TEXT NOT NULL DEFAULT 'custom',
-  message TEXT,          -- 想对站主说的话（只给站主看，不公开）
-  public_message TEXT,   -- 想对大家说的话（确认后写到鸣谢页）
-  status TEXT NOT NULL DEFAULT 'pending',
-  amount TEXT,
-  thanks_id INTEGER,
-  created_at TEXT DEFAULT (datetime('now', 'localtime')),
-  confirmed_at TEXT
-);
-
 -- 功能建议（首页「💡 功能建议」按钮提交；后台「💡 功能建议」查看）
 -- 为什么要它（2026-11-23）：站主想开始收集玩家对网站功能的任何建议。
 -- 字段口径：
 --   name      玩家自己填的昵称（不是真名；只用于站主回复时称呼）
---   chapter   分类（第一章 · 雾起 … 第五章 · 投桃；空串 = 整站 / 不确定）
+--   chapter   分类（第一章 · 雾起 … 第四章 · 结草；空串 = 整站 / 不确定）
 --   category  章内位置：第一章的「【卡片】…」或「第X幕 · …」；空串 = 整章 / 不确定
 --   content   建议正文（原样保留换行）
 --   status    new 未读 | read 已读（只在后台用，公开页面永远看不到这张表）
@@ -128,9 +113,6 @@ CREATE TABLE IF NOT EXISTS hot_songs (
 
 -- 索引：加速常用查询
 CREATE INDEX IF NOT EXISTS idx_thanks_category ON thanks(category, id);
--- 同一张爱发电订单只能登记一次（重复提交返回 409，不会写两条）
-CREATE UNIQUE INDEX IF NOT EXISTS idx_sponsor_reg_order ON sponsor_regs(order_no);
-CREATE INDEX IF NOT EXISTS idx_sponsor_reg_status ON sponsor_regs(status, id);
 -- 功能建议：后台按「未读在前、新的在前」翻，两个字段各建一条
 CREATE INDEX IF NOT EXISTS idx_feature_suggest_status ON feature_suggestions(status, id);
 CREATE INDEX IF NOT EXISTS idx_feature_suggest_created ON feature_suggestions(created_at);
@@ -145,15 +127,3 @@ CREATE INDEX IF NOT EXISTS idx_invalid_status ON invalid_reports(status, music_i
 -- 已按站主要求【整块删除】，所以这里不再建表。
 -- 已有 D1 里那两张表请跑 migrations.sql 第 6 组（DROP TABLE）清掉。
 -- ============================================================
--- ============================================================
--- 网站设置（2026-12-12）
--- 后台「⚙️ 网站设置」把首页标题、简介、花费、QQ 群、B 站等可改内容存成一行 JSON；
--- 前台 js/site-settings.js 读取后填进页面，页面里的原值作为无脚本兜底。
--- 可重复执行。
--- 【回退办法】DROP TABLE IF EXISTS site_settings;
--- ============================================================
-CREATE TABLE IF NOT EXISTS site_settings (
-  id INTEGER PRIMARY KEY CHECK (id = 1),
-  data TEXT NOT NULL DEFAULT '{}',
-  updated_at TEXT DEFAULT (datetime('now', 'localtime'))
-);

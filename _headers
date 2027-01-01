@@ -96,16 +96,7 @@
 /law
   Cache-Control: public, max-age=300, stale-while-revalidate=86400
 
-# 赞助登记页（support.html）也走 5 分钟 HTML 缓存，否则会落到默认 max-age=0。
-# 【回退办法】删掉下面这三行即可。
-/support
-  Cache-Control: public, max-age=300, stale-while-revalidate=86400
-
 /404
-  Cache-Control: public, max-age=300, stale-while-revalidate=86400
-
-# 游戏页（emergency/）是目录首页，最终地址是 /emergency/
-/emergency/
   Cache-Control: public, max-age=300, stale-while-revalidate=86400
 
 # 怀旧版目录首页

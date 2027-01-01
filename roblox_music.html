@@ -25,6 +25,8 @@
     (function () {
       try {
         window.__zmMainData = fetch('data/roblox_music.json').catch(function () { return null; });
+        /* 音频日期表：id → [Roblox 官方发布日期, 本站收录日期]；与主数据并行发，失败不影响列表。 */
+        window.__zmDatesPre = fetch('data/roblox_music_dates.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
         /* 辅助数据（已下架快照 / 下架接口 / D1 新歌 / 热门榜）在 <head> 里提前发出，并顺手解析成 JSON（纯数据，不是 Response —— 首屏超时后的「迟到补画」再调一次 loadAuxLists() 也不会重复读同一个响应体）。
            失败一律 resolve 成 null，不产生未处理的 rejection。
            【回退办法】删掉 __zmAuxPre / __zmHotPre 这两行即可（功能不变，只是慢回原样）。 */
@@ -38,6 +40,7 @@
           .catch(function () { return null; });
       } catch (e) {
         window.__zmMainData = null;
+        window.__zmDatesPre = null;
         window.__zmAuxPre = null;
         window.__zmHotPre = null;
       }
@@ -787,6 +790,17 @@
       word-break: break-all;
       flex: 1 1 120px;
       min-width: 80px;
+    }
+    /* 音频日期：挂在 ID 下面的第二行小字，发布=Roblox 官方日期，收录=本站入库日期。 */
+    .id-number .id-dates {
+      display: block;
+      margin-top: 3px;
+      font-family: var(--font);
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      letter-spacing: 0;
+      word-break: break-word;
     }
     .id-actions {
       display: flex;
@@ -2243,7 +2257,7 @@
     </div>
   </div>
 
-  <!-- ➕ 添加歌曲ID：玩家把找到的歌曲 ID 投稿上来，后台在「🎶 D1歌曲管理 → 📥 玩家投稿」里审核，通过了才进 D1 歌曲列表。 -->
+  <!-- ➕ 添加歌曲ID：玩家把找到的歌曲 ID 投稿上来，系统先自动审核（有效自动通过、无效自动驳回、查不清留后台人工）；也可在「🎶 D1歌曲管理 → 📥 玩家投稿」人工审核。 -->
   <div class="modal" id="submitSongModal">
     <div class="modal-content">
       <h2>➕ 添加歌曲ID</h2>
@@ -2265,11 +2279,14 @@
   <!-- 2026-11-21：手机尺寸收集结束，「你的手机屏幕尺寸」弹窗已删除。 -->
 
   <script src="js/common.js"></script>
-  <script src="js/site-settings.js"></script>
   <script src="js/turnstile.js"></script>
   <script>
     /* ========== 全局状态 ========== */
     let songDatabase = [];
+    /* 音频日期表（data/roblox_music_dates.json 的 items）与按 ID 查元数据的索引；
+       拿不到日期表时日期显示「未知」，列表照常工作。 */
+    let audioDates = {};
+    let audioMetaById = new Map();
     let favorites = new Set();
     /* 已被「无效处理」上报过的 ID（见 loadInvalidReported）：只决定「这一行画成已上报、按钮变 ↩️ 撤销」，不隐藏条目 —— 就地标记、可撤销，点错了随时点回来，不会出现找不回的死角。 */
     let invalidReported = new Set();
@@ -2611,16 +2628,22 @@ const AUX_TIMEOUT = 700;
       const mergedMap = new Map();
       raw.forEach(i => {
         if (!i || !i.id) return;
+        const datePair = audioDates[String(i.id)] || null;
         mergedMap.set(String(i.id), {
           id: String(i.id),
           name: i.name || '未知歌名',
           category: i.category || '🧩 玩家提供',
-          lineIndex: i.lineIndex || 0
+          lineIndex: i.lineIndex || 0,
+          publishedAt: i.publishedAt || (datePair ? datePair[0] : '') || '',
+          addedAt: i.addedAt || (datePair ? datePair[1] : '') || ''
         });
       });
       /* D1 里的新歌覆盖同 ID 的主数据条目，并标记为“最新收录” */
       ((aux && aux.extraSongs) || []).forEach(i => {
         if (!i || !i.id) return;
+        const datePair = audioDates[String(i.id)] || null;
+        const addedFromD1 = i.createdAt && typeof formatBeijingTime === 'function'
+          ? formatBeijingTime(i.createdAt, 'date') : '';
         mergedMap.set(String(i.id), {
           id: String(i.id),
           name: i.name || '未知歌名',
@@ -2628,6 +2651,8 @@ const AUX_TIMEOUT = 700;
           lineIndex: i.lineIndex || 100000,
           /* 玩家投稿时填的「歌曲类型」，审核通过后由 songs_extra.genre 带出来。 */
           genre: i.genre || '',
+          publishedAt: i.publishedAt || (datePair ? datePair[0] : '') || '',
+          addedAt: addedFromD1 || (datePair ? datePair[1] : '') || '',
           _fromD1: true
         });
       });
@@ -2638,6 +2663,7 @@ const AUX_TIMEOUT = 700;
       songDatabase = [...mergedMap.values()]
         .filter(i => !adminIds.has(i.id))
         .map(i => ({ ...i, name: cleanName(i.name) }));
+      audioMetaById = new Map(songDatabase.map(i => [String(i.id), i]));
 
     }
 
@@ -2657,6 +2683,15 @@ const AUX_TIMEOUT = 700;
         }
         const raw = await mainRes.json();
         if (!Array.isArray(raw)) throw new Error('main data is not an array');
+
+        /* 日期表跟主数据并行下载；这里等一下它（失败也只是没有日期，不影响列表）。 */
+        try {
+          const datesRes = window.__zmDatesPre || fetch('data/roblox_music_dates.json').then(r => r.ok ? r.json() : null).catch(() => null);
+          const datesJson = await datesRes;
+          audioDates = (datesJson && datesJson.items && typeof datesJson.items === 'object') ? datesJson.items : {};
+        } catch (e) {
+          audioDates = {};
+        }
 
         applyData(raw, aux || { adminQuarantine: [], extraSongs: [] });
 
@@ -3085,6 +3120,9 @@ const AUX_TIMEOUT = 700;
       let rowsHtml = '';
       group.ids.forEach(id => {
         const sid = escapeHtml(id);
+        const songInfo = audioMetaById.get(String(id)) || {};
+        const pubDate = songInfo.publishedAt || '未知';
+        const addDate = songInfo.addedAt || '未知';
         const isFav = favorites.has(id);
         /* 这一行是否已经上报过无效 —— 决定整行灰化与按钮文案 */
         const reported = invalidReported.has(id);
@@ -3092,7 +3130,7 @@ const AUX_TIMEOUT = 700;
         rowsHtml += `
             <div class="id-row${reported ? ' reported' : ''}">
               <button type="button" class="btn-fav ${isFav ? 'active' : ''}" data-id="${sid}" title="${isFav ? '取消收藏' : '收藏'}" aria-label="${isFav ? '取消收藏 ' : '收藏 '}${sid}" aria-pressed="${isFav}">${isFav ? '★' : '☆'}</button>
-              <span class="id-number">${sid}</span>
+              <span class="id-number">${sid}<span class="id-dates" title="发布 = Roblox 官方发布日期；收录 = 本站收录日期（北京时间）">📅 发布 ${escapeHtml(pubDate)} · 收录 ${escapeHtml(addDate)}</span></span>
               <div class="id-actions">
                 <button type="button" class="btn-copy" data-id="${sid}" aria-label="复制 ID ${sid}">📋 复制</button>
                 <button type="button" class="btn-play" data-id="${sid}" aria-label="试听 ${sid}">🔗 试听</button>
@@ -4890,7 +4928,7 @@ const AUX_TIMEOUT = 700;
 
       if (btn) btn.disabled = false;
       closeModal('submitSongModal');
-      showToast('✅ 已投稿 ' + ids.length + ' 个 ID');
+      showToast('✅ 已投稿 ' + ids.length + ' 个 ID，系统正在自动审核');
     }
 
     /* 事件绑定（bindControls 里调用一次） */
