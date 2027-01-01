@@ -360,15 +360,6 @@
     }
     @keyframes caretBlink { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
 
-    .hero .hero-desc {
-      color: var(--text);
-      font-size: 0.95rem;
-      line-height: 1.9;
-      max-width: 560px;
-      margin: 0 auto 30px;
-      animation: fadeInUp 0.7s var(--ease-out) 0.25s backwards;
-    }
-
     .hero-actions {
       display: flex;
       gap: 12px;
@@ -719,7 +710,7 @@
       .container { padding: 0 16px 32px; }
       .hero { padding: 46px 0 34px; }
       .hero .subtitle { font-size: 0.96rem; }
-      .hero .hero-desc { font-size: 0.88rem; }.hero-actions .btn { flex: 1 1 140px; padding: 12px 20px; }
+    .hero-actions .btn { flex: 1 1 140px; padding: 12px 20px; }
       .section-head { margin: 42px 0 16px; }
       .content-grid { grid-template-columns: 1fr; }
       .nav-brand .brand-text { display: none; }
@@ -771,10 +762,7 @@
       <h1 id="mainTitle" title="点我三下有惊喜">织雾满穗</h1><span class="hero-ver-badge">预览版</span>
 
       <p class="subtitle"><span id="typedText"></span><span class="caret" aria-hidden="true"></span></p>
-      <p class="hero-desc">
-        一个小而认真的个人站点。<br>
-        这里会陆续放上各种资料库和在线小工具，不追求数量，只求打开就能用。
-      </p><div class="hero-actions">
+      <div class="hero-actions">
         <a class="btn btn-primary" href="#explore">🚀 开始逛逛</a>
         <!-- 功能建议按钮用专用的 .zb-suggest（护眼暖金，见 css/style.css）：
                      2026-11-23 站主要求把原来的「🔗 分享本站」换成这个入口，
