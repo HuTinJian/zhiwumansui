@@ -183,7 +183,7 @@
 
   /* 章表：key = 文件名（不含扩展名）。加一章 = 这里加一条 + TOC 加一行。 */
   var CHAPTERS = {
-    'index': { no: '第一章', seal: '一', title: '雾起', note: '开篇' },
+    'index': { no: '第一章', seal: '一', title: '雾起', note: '开篇 · 织梦疾追星斗近，拨云终揽霁光欣' },
     'roblox_music': { no: '第二章', seal: '二', title: '拾穗', note: '宝库 · 游戏里能用的音乐与音效' },
     'law': { no: '第三章', seal: '三', title: '立规', note: '法度 · 与音乐使用有关的条文' },
     'thanks': { no: '第四章', seal: '四', title: '结草', note: '鸣谢 · 这本书靠谁撑着' },

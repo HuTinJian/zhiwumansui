@@ -1,0 +1,196 @@
+/* ============================================================
+   织雾满穗 · 书卷背景与趣味动效（book-fx.css）
+   ------------------------------------------------------------
+   做什么：不改书卷结构、目录和设置面板，只增加固定背景山水、
+   流云灯火、浮字微光、章节印章入场、目录行错落入场、卡片流光与点击墨点。
+   为什么这样：颜色沿用原宣纸/墨夜与朱砂/金令牌；连续动画只在
+   动效=完整时播放，宣纸颗粒=关时隐藏背景，手机与减少动态效果自动收敛。
+   回退：移除各页对 css/book-fx.css 与 js/book-fx.js 的引用即可。
+   ============================================================ */
+
+:root {
+  --bfx-hill-far: rgba(176, 138, 62, 0.16);
+  --bfx-hill-mid: rgba(140, 110, 74, 0.13);
+  --bfx-hill-near: rgba(44, 39, 33, 0.10);
+  --bfx-sun-core: rgba(216, 181, 102, 0.32);
+  --bfx-sun-glow: rgba(216, 181, 102, 0.10);
+  --bfx-mist: rgba(255, 252, 246, 0.38);
+  --bfx-glyph: rgba(44, 39, 33, 0.06);
+  --bfx-lantern: #A62E22;
+  --bfx-lantern-glow: rgba(176, 138, 62, 0.35);
+  --bfx-pavilion: rgba(44, 39, 33, 0.24);
+  --bfx-mote: rgba(176, 138, 62, 0.72);
+  --bfx-mote-glow: rgba(176, 138, 62, 0.32);
+}
+[data-theme="dark"] {
+  --bfx-hill-far: rgba(216, 181, 102, 0.08);
+  --bfx-hill-mid: rgba(240, 232, 216, 0.055);
+  --bfx-hill-near: rgba(0, 0, 0, 0.36);
+  --bfx-sun-core: rgba(240, 225, 180, 0.28);
+  --bfx-sun-glow: rgba(216, 181, 102, 0.10);
+  --bfx-mist: rgba(216, 181, 102, 0.055);
+  --bfx-glyph: rgba(240, 232, 216, 0.055);
+  --bfx-lantern: #E2604A;
+  --bfx-lantern-glow: rgba(216, 181, 102, 0.40);
+  --bfx-pavilion: rgba(240, 232, 216, 0.20);
+  --bfx-mote: rgba(236, 205, 132, 0.80);
+  --bfx-mote-glow: rgba(236, 205, 132, 0.40);
+}
+
+/* ---------- 固定背景：山水、日月、流云、灯火 ---------- */
+.bfx-scene {
+  position: fixed; inset: 0; z-index: -3; overflow: hidden;
+  pointer-events: none; user-select: none;
+}
+html[data-texture="off"] .bfx-scene { display: none !important; }
+.bfx-sun {
+  position: absolute; right: 7vw; top: 8vh;
+  width: clamp(210px, 28vw, 360px); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle, var(--bfx-sun-core) 0 15%, var(--bfx-sun-glow) 44%, transparent 70%);
+  opacity: 0.9;
+}
+.bfx-ridges {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  width: 100%; height: min(50vh, 540px); min-height: 300px; display: block;
+}
+.bfx-hill-far { fill: var(--bfx-hill-far); }
+.bfx-hill-mid { fill: var(--bfx-hill-mid); }
+.bfx-hill-near { fill: var(--bfx-hill-near); }
+.bfx-pavilion-roof, .bfx-pavilion-post { fill: var(--bfx-pavilion); }
+.bfx-lantern-glow { fill: var(--bfx-lantern-glow); transform-box: fill-box; transform-origin: center; }
+.bfx-lantern { fill: var(--bfx-lantern); }
+.bfx-mist {
+  position: absolute; left: -25%; width: 150%; height: 25vh; min-height: 150px;
+  background: radial-gradient(ellipse at center, var(--bfx-mist), transparent 68%);
+  opacity: 0.9;
+}
+.bfx-mist-1 { top: 35%; }
+.bfx-mist-2 { top: 55%; opacity: 0.6; }
+.bfx-glyphs span {
+  position: absolute; left: var(--gx); top: var(--gy);
+  font-family: var(--serif); font-size: clamp(110px, 16vw, 240px);
+  line-height: 1; color: var(--bfx-glyph); white-space: nowrap;
+}
+.bfx-motes { position: absolute; inset: 0; }
+.bfx-motes i {
+  position: absolute; left: var(--mx); top: var(--my);
+  width: var(--ms, 4px); height: var(--ms, 4px); border-radius: 50%;
+  background: var(--bfx-mote); box-shadow: 0 0 10px 2px var(--bfx-mote-glow);
+  opacity: 0.5;
+}
+
+/* 连续动画只在「动效 = 完整」且未进入精简模式时播放，全部只动 transform / opacity */
+html[data-fx="full"]:not(.lite) .bfx-sun { animation: bfxSun 14s ease-in-out infinite alternate; }
+html[data-fx="full"]:not(.lite) .bfx-mist-1 { animation: bfxMist 26s ease-in-out infinite alternate; }
+html[data-fx="full"]:not(.lite) .bfx-mist-2 { animation: bfxMist2 34s ease-in-out infinite alternate; }
+html[data-fx="full"]:not(.lite) .bfx-lantern-glow { animation: bfxLantern 4.8s ease-in-out infinite alternate; }
+html[data-fx="full"]:not(.lite) .bfx-glyphs span { animation: bfxGlyph var(--gd, 24s) ease-in-out var(--gdelay, 0s) infinite alternate; }
+html[data-fx="full"]:not(.lite) .bfx-motes i { animation: bfxMote var(--md, 16s) ease-in-out var(--mdelay, 0s) infinite alternate; }
+@keyframes bfxSun {
+  from { transform: translate3d(0, 0, 0) scale(1); opacity: 0.82; }
+  to   { transform: translate3d(-10px, 8px, 0) scale(1.05); opacity: 1; }
+}
+@keyframes bfxMist {
+  from { transform: translate3d(-4%, 0, 0); }
+  to   { transform: translate3d(4%, -1%, 0); }
+}
+@keyframes bfxMist2 {
+  from { transform: translate3d(3%, 1%, 0); }
+  to   { transform: translate3d(-3%, 0, 0); }
+}
+@keyframes bfxLantern {
+  from { transform: scale(0.82); opacity: 0.45; }
+  to   { transform: scale(1.18); opacity: 1; }
+}
+@keyframes bfxGlyph {
+  from { transform: translate3d(0, 0, 0) rotate(-2deg); opacity: 0.55; }
+  to   { transform: translate3d(0, -18px, 0) rotate(2deg); opacity: 0.95; }
+}
+@keyframes bfxMote {
+  from { transform: translate3d(0, 0, 0) scale(0.8); opacity: 0.25; }
+  to   { transform: translate3d(var(--mdx, 10px), var(--mdy, -28px), 0) scale(1.15); opacity: 0.9; }
+}
+
+/* ---------- 书卷动效：章节印章、目录行、翻章按钮、卡片流光 ---------- */
+@keyframes bfxSealStamp {
+  0%   { opacity: 0; transform: scale(1.55) rotate(-12deg); }
+  55%  { opacity: 1; transform: scale(0.92) rotate(1deg); }
+  100% { opacity: 1; transform: rotate(-3deg); }
+}
+@keyframes bfxSealRing {
+  0%   { opacity: 0.55; transform: scale(0.7); }
+  100% { opacity: 0; transform: scale(1.55); }
+}
+html[data-fx="full"]:not(.lite) .book-chapter .bc-seal {
+  position: relative; animation: bfxSealStamp 0.62s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+html[data-fx="full"]:not(.lite) .book-chapter .bc-seal::after {
+  content: ''; position: absolute; inset: -4px; border: 1px solid var(--seal);
+  border-radius: 6px; opacity: 0; pointer-events: none;
+  animation: bfxSealRing 0.9s var(--ease-out) 0.25s both;
+}
+@keyframes bfxRowIn {
+  from { opacity: 0; transform: translateX(12px); }
+  to   { opacity: 1; transform: none; }
+}
+html[data-fx="full"]:not(.lite) .book-toc.open .bt-row { animation: bfxRowIn 0.34s var(--ease-out) both; }
+html[data-fx="full"]:not(.lite) .book-toc.open li:nth-child(1) .bt-row { animation-delay: 0.03s; }
+html[data-fx="full"]:not(.lite) .book-toc.open li:nth-child(2) .bt-row { animation-delay: 0.07s; }
+html[data-fx="full"]:not(.lite) .book-toc.open li:nth-child(3) .bt-row { animation-delay: 0.11s; }
+html[data-fx="full"]:not(.lite) .book-toc.open li:nth-child(4) .bt-row { animation-delay: 0.15s; }
+html[data-fx="full"]:not(.lite) .book-toc.open li:nth-child(5) .bt-row { animation-delay: 0.19s; }
+.book-pager a, .book-pager button { transition: color var(--dur) var(--ease-soft), transform var(--dur) var(--ease-out); }
+.book-pager a:hover, .book-pager button:hover { transform: translateY(-2px); }
+.book-toc-open .toc-ico { display: inline-block; transition: transform var(--dur) var(--ease-bounce); }
+.book-toc-open:hover .toc-ico { transform: rotate(-14deg) scale(1.05); }
+.card::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 55%; z-index: 2;
+  pointer-events: none; opacity: 0.9;
+  background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.25) 50%, transparent 100%);
+  transform: translateX(-160%) skewX(-12deg);
+  transition: transform 0.9s var(--ease-out);
+}
+[data-theme="dark"] .card::after {
+  background: linear-gradient(105deg, transparent 0%, rgba(216, 181, 102, 0.13) 50%, transparent 100%);
+}
+.card:hover::after { transform: translateX(320%) skewX(-12deg); }
+html.lite .card::after, html[data-fx="off"] .card::after { display: none; }
+
+/* ---------- 点击墨点 ---------- */
+.bfx-ink {
+  position: fixed; z-index: 9998; pointer-events: none; border-radius: 50%;
+  opacity: 0; will-change: transform, opacity;
+}
+.bfx-ink-gold { background: var(--gold); }
+.bfx-ink-red { background: var(--accent); }
+.bfx-ink-ink { background: var(--primary-light); }
+.bfx-ink-dot { animation: bfxInkDot 0.62s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+.bfx-ink-ring {
+  width: 18px; height: 18px; border: 1.5px solid var(--gold); background: transparent;
+  animation: bfxInkRing 0.55s var(--ease-out) forwards;
+}
+@keyframes bfxInkDot {
+  0%   { transform: translate(-50%, -50%) scale(0.4); opacity: 0.9; }
+  100% { transform: translate(calc(-50% + var(--bx, 0px)), calc(-50% + var(--by, 0px))) scale(0.1); opacity: 0; }
+}
+@keyframes bfxInkRing {
+  0%   { transform: translate(-50%, -50%) scale(0.5); opacity: 0.75; }
+  100% { transform: translate(-50%, -50%) scale(3.2); opacity: 0; }
+}
+
+/* ---------- 手机与无障碍收敛 ---------- */
+@media (max-width: 768px) {
+  .bfx-glyphs, .bfx-motes, .bfx-mist { display: none; }
+  .bfx-ridges { height: 36vh; min-height: 240px; }
+  .bfx-sun { width: 180px; right: 4vw; top: 5vh; }
+  .bfx-scene .bfx-sun, .bfx-scene .bfx-lantern-glow { animation: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bfx-scene *, .bc-seal, .bc-seal::after, .book-toc.open .bt-row, .card::after,
+  .book-pager a, .book-pager button, .book-toc-open .toc-ico {
+    animation: none !important; transition: none !important;
+  }
+}
+@media print {
+  .bfx-scene, .bfx-ink { display: none !important; }
+}
