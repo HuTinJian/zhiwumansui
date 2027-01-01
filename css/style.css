@@ -1195,6 +1195,7 @@ body.modal-open .particles i { animation-play-state: paused; }
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 14px;
+  align-items: start;
 }
 .zb-suggest-grid .form-group { margin-bottom: 8px; }
 .zb-suggest-opt,
@@ -3208,3 +3209,121 @@ textarea:hover:not(:focus) {
 @media (prefers-reduced-motion: reduce) {
   .song-group:hover { transform: none; }
 }
+
+/* ---------- 通用胶囊选择器（.cat-picker） ----------
+   替代原生 select：一个按钮 + 可展开的胶囊面板。
+   纠错弹窗与功能建议弹窗共用；颜色走全站变量，深浅主题自动跟随。 */
+/* ---- 「正确的分类」选择器（按钮 + 胶囊面板，替代原生 select） ---- */
+.cat-picker { position: relative; }
+.cat-trigger {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 0.86rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease-soft), box-shadow var(--dur) var(--ease-soft), background var(--dur) var(--ease-soft);
+}
+.cat-trigger:hover { border-color: var(--border-strong); background: var(--bg-soft); }
+.cat-trigger:focus-visible {
+  outline: 2px solid rgba(var(--gold-rgb), 0.45);
+  outline-offset: 1px;
+  border-color: var(--gold);
+}
+.cat-trigger-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.cat-trigger-value.is-empty { color: var(--text-muted); font-weight: 500; }
+.cat-chev {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  margin-right: 3px;
+  border-right: 1.8px solid var(--text-muted);
+  border-bottom: 1.8px solid var(--text-muted);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform var(--dur) var(--ease-soft);
+}
+.cat-picker.open .cat-chev { transform: rotate(225deg) translateY(-2px); }
+.cat-picker.open .cat-trigger { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(var(--gold-rgb), 0.14); }
+.cat-panel {
+  display: none;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 7px;
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-soft);
+  max-height: 330px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  animation: catPanelIn 0.18s var(--ease-out) both;
+}
+.cat-picker.open .cat-panel { display: grid; }
+/* 「不确定，先留空」比分类名长，桌面占两格；手机上自然占一格（两列时正好一行一项） */
+@media (min-width: 521px) {
+  .cat-chip.is-blank { grid-column: span 2; }
+}
+@keyframes catPanelIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.cat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-card);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-bounce), border-color var(--dur) var(--ease-soft),
+          background var(--dur) var(--ease-soft), color var(--dur) var(--ease-soft);
+}
+.cat-chip .cat-chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-chip:hover { border-color: var(--gold); background: var(--gold-bg); color: var(--gold-ink); }
+.cat-chip:focus-visible { outline: 2px solid rgba(var(--gold-rgb), 0.55); outline-offset: 1px; }
+.cat-chip[aria-selected="true"] {
+  border-color: var(--gold);
+  background: var(--gold-bg);
+  color: var(--gold-ink);
+  box-shadow: inset 0 0 0 1px rgba(var(--gold-rgb), 0.35);
+}
+.cat-chip[aria-selected="true"]::after {
+  content: '✓';
+  margin-left: auto;
+  font-weight: 900;
+  color: var(--gold-ink);
+}
+.cat-chip.is-blank { color: var(--text-muted); font-weight: 500; }
+.cat-chip.is-blank[aria-selected="true"] { color: var(--gold-ink); font-weight: 700; }
+@media (max-width: 520px) {
+  .cat-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 208px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cat-panel, .cat-chip, .cat-trigger, .cat-chev { animation: none; transition: none; }
+}
+
+
+.cat-panel-title { grid-column: 1 / -1; margin: 2px 0 0; font-size: 0.7rem; font-weight: 700; color: var(--text-muted); letter-spacing: 0.04em; }
+.cat-trigger:disabled { opacity: 0.6; cursor: progress; }

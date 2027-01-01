@@ -512,6 +512,90 @@ function currentSuggestActIndex() {
   return 0;
 }
 
+/* ---------- 功能建议的胶囊选择器（与纠错弹窗共用 .cat-picker 样式） ---------- */
+function suggestChapterLabel(key) {
+  if (!key) return '整站 / 不确定';
+  const meta = SUGGEST_CHAPTERS.find(c => c.key === key);
+  return meta ? meta.label : key;
+}
+
+function suggestSetPicker(kind, value) {
+  const cap = kind === 'chapter' ? 'Chapter' : 'Place';
+  const input = document.getElementById('suggest' + cap);
+  const textEl = document.getElementById('suggest' + cap + 'Text');
+  const panel = document.getElementById('suggest' + cap + 'Panel');
+  const want = String(value === undefined || value === null ? '' : value);
+  if (input) input.value = want;
+  if (textEl) {
+    let label = want;
+    if (kind === 'chapter') label = suggestChapterLabel(want);
+    else if (!want) label = (document.getElementById('suggestChapter') || {}).value ? '整章 / 不确定' : '不限（整站）';
+    textEl.textContent = label;
+    textEl.classList.toggle('is-empty', !want);
+  }
+  if (panel) {
+    panel.querySelectorAll('.cat-chip').forEach(chip => {
+      chip.setAttribute('aria-selected', chip.dataset.value === want ? 'true' : 'false');
+    });
+  }
+}
+
+function suggestSetPickerOpen(kind, open) {
+  const cap = kind === 'chapter' ? 'Chapter' : 'Place';
+  const picker = document.getElementById('suggest' + cap + 'Picker');
+  const trigger = document.getElementById('suggest' + cap + 'Trigger');
+  if (!picker || !trigger) return;
+  picker.classList.toggle('open', !!open);
+  trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+function suggestMakeChip(value, label, extraClass) {
+  const chip = document.createElement('button');
+  chip.type = 'button';
+  chip.className = 'cat-chip' + (extraClass ? ' ' + extraClass : '');
+  chip.dataset.value = value;
+  chip.setAttribute('role', 'option');
+  chip.setAttribute('aria-selected', 'false');
+  chip.title = label;
+  const text = document.createElement('span');
+  text.className = 'cat-chip-text';
+  text.textContent = label;
+  chip.appendChild(text);
+  return chip;
+}
+
+function bindSuggestPicker(kind, onChange) {
+  const cap = kind === 'chapter' ? 'Chapter' : 'Place';
+  const picker = document.getElementById('suggest' + cap + 'Picker');
+  const trigger = document.getElementById('suggest' + cap + 'Trigger');
+  const panel = document.getElementById('suggest' + cap + 'Panel');
+  if (!picker || !trigger || !panel) return;
+
+  trigger.addEventListener('click', () => {
+    const open = !picker.classList.contains('open');
+    suggestSetPickerOpen(kind, open);
+    if (open) suggestSetPickerOpen(kind === 'chapter' ? 'place' : 'chapter', false);
+  });
+  panel.addEventListener('click', e => {
+    const chip = e.target.closest ? e.target.closest('.cat-chip') : null;
+    if (!chip || !panel.contains(chip)) return;
+    suggestSetPicker(kind, chip.dataset.value || '');
+    suggestSetPickerOpen(kind, false);
+    trigger.focus();
+    onChange();
+  });
+  document.addEventListener('click', e => {
+    if (!picker.classList.contains('open')) return;
+    if (picker.contains(e.target)) return;
+    suggestSetPickerOpen(kind, false);
+  });
+  picker.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    suggestSetPickerOpen(kind, false);
+    trigger.focus();
+  });
+}
+
 function updateSuggestWhere() {
   const ch = document.getElementById('suggestChapter');
   const place = document.getElementById('suggestPlace');
@@ -522,68 +606,67 @@ function updateSuggestWhere() {
     hint.textContent = '📍 这条建议会归到：整站 / 不确定';
     return;
   }
-  const chapterText = ch.options[ch.selectedIndex] ? ch.options[ch.selectedIndex].textContent : ch.value;
+  const chapterText = suggestChapterLabel(ch.value);
   hint.textContent = '📍 这条建议会归到：' + chapterText + ' · ' + (place.value || '整章 / 不确定');
 }
 
 async function loadSuggestPlaces(prefillAct) {
   const chapterSel = document.getElementById('suggestChapter');
   const placeSel = document.getElementById('suggestPlace');
-  if (!chapterSel || !placeSel) return;
+  const placeTrigger = document.getElementById('suggestPlaceTrigger');
+  const placePanel = document.getElementById('suggestPlacePanel');
+  const placeText = document.getElementById('suggestPlaceText');
+  if (!chapterSel || !placeSel || !placePanel) return;
 
   const key = String(chapterSel.value || '');
   const seq = ++suggestPlaceSeq;
 
-  placeSel.innerHTML = '<option value="">读取章节位置…</option>';
-  placeSel.disabled = true;
+  /* 读取中：禁用触发器，面板清空，旧位置不残留。 */
+  if (placeTrigger) placeTrigger.disabled = true;
+  placePanel.innerHTML = '';
+  suggestSetPicker('place', '');
+  if (placeText) { placeText.textContent = '读取章节位置…'; placeText.classList.add('is-empty'); }
 
   const groups = await collectSuggestPlaces(key);
   if (seq !== suggestPlaceSeq) return;   /* 用户又切章了，丢弃这次结果 */
 
-  placeSel.innerHTML = '';
-
-  const whole = document.createElement('option');
-  whole.value = '';
-  whole.textContent = key ? '整章 / 不确定' : '不限（整站）';
-  placeSel.appendChild(whole);
+  placePanel.innerHTML = '';
+  placePanel.appendChild(suggestMakeChip('', key ? '整章 / 不确定' : '不限（整站）', 'is-blank'));
 
   if (groups.cards.length) {
-    const og = document.createElement('optgroup');
-    og.label = '【卡片】';
-    groups.cards.forEach(title => {
-      const opt = document.createElement('option');
-      opt.value = '【卡片】' + title;
-      opt.textContent = '【卡片】' + title;
-      og.appendChild(opt);
+    const title = document.createElement('div');
+    title.className = 'cat-panel-title';
+    title.textContent = '【卡片】';
+    placePanel.appendChild(title);
+    groups.cards.forEach(cardTitle => {
+      placePanel.appendChild(suggestMakeChip('【卡片】' + cardTitle, '【卡片】' + cardTitle, ''));
     });
-    placeSel.appendChild(og);
   }
 
   if (groups.acts.length) {
-    const og = document.createElement('optgroup');
-    og.label = '章内位置（第几幕）';
+    const title = document.createElement('div');
+    title.className = 'cat-panel-title';
+    title.textContent = '章内位置（第几幕）';
+    placePanel.appendChild(title);
     groups.acts.forEach(act => {
-      const opt = document.createElement('option');
-      opt.value = act.no + ' · ' + act.title;
-      opt.textContent = act.no + ' · ' + act.title;
-      og.appendChild(opt);
+      placePanel.appendChild(suggestMakeChip(act.no + ' · ' + act.title, act.no + ' · ' + act.title, ''));
     });
-    placeSel.appendChild(og);
   }
 
-  placeSel.disabled = false;
+  if (placeTrigger) placeTrigger.disabled = false;
 
   /* 默认带到「你正在读的那一幕」；只有刚打开弹窗时这么做，
      手动切章节时保持「整章」，别把玩家拽到别的位置。 */
+  let chosen = '';
   if (prefillAct && key === currentSuggestChapter()) {
     const idx = currentSuggestActIndex();
     if (idx > 0) {
       const prefix = '第' + suggestHan(idx) + '幕';
-      for (const opt of placeSel.options) {
-        if (opt.value.indexOf(prefix) === 0) { placeSel.value = opt.value; break; }
-      }
+      const hit = [...placePanel.querySelectorAll('.cat-chip')].find(chip => chip.dataset.value.indexOf(prefix) === 0);
+      if (hit) chosen = hit.dataset.value;
     }
   }
+  suggestSetPicker('place', chosen);
 
   updateSuggestWhere();
 }
@@ -629,12 +712,30 @@ function buildSuggestModal() {
       <form id="suggestForm" novalidate>
         <div class="zb-suggest-grid">
           <div class="form-group">
-            <label for="suggestChapter">分类 · 第几章</label>
-            <select id="suggestChapter"></select>
+            <label id="suggestChapterLabel">分类 · 第几章</label>
+            <div class="cat-picker" id="suggestChapterPicker">
+              <button type="button" class="cat-trigger" id="suggestChapterTrigger"
+                      aria-haspopup="listbox" aria-expanded="false" aria-controls="suggestChapterPanel"
+                      aria-labelledby="suggestChapterLabel suggestChapterText">
+                <span class="cat-trigger-value is-empty" id="suggestChapterText">整站 / 不确定</span>
+                <span class="cat-chev" aria-hidden="true"></span>
+              </button>
+              <div class="cat-panel" id="suggestChapterPanel" role="listbox" aria-labelledby="suggestChapterLabel"></div>
+              <input type="hidden" id="suggestChapter" value="">
+            </div>
           </div>
           <div class="form-group">
-            <label for="suggestPlace">具体位置 <span class="zb-suggest-opt">选填 · 卡片 / 第几幕</span></label>
-            <select id="suggestPlace"><option value="">整章 / 不确定</option></select>
+            <label id="suggestPlaceLabel">具体位置 <span class="zb-suggest-opt">选填 · 卡片 / 第几幕</span></label>
+            <div class="cat-picker" id="suggestPlacePicker">
+              <button type="button" class="cat-trigger" id="suggestPlaceTrigger"
+                      aria-haspopup="listbox" aria-expanded="false" aria-controls="suggestPlacePanel"
+                      aria-labelledby="suggestPlaceLabel suggestPlaceText">
+                <span class="cat-trigger-value is-empty" id="suggestPlaceText">整章 / 不确定</span>
+                <span class="cat-chev" aria-hidden="true"></span>
+              </button>
+              <div class="cat-panel" id="suggestPlacePanel" role="listbox" aria-labelledby="suggestPlaceLabel"></div>
+              <input type="hidden" id="suggestPlace" value="">
+            </div>
           </div>
         </div>
 
@@ -674,15 +775,18 @@ function buildSuggestModal() {
   `;
   document.body.appendChild(modal);
 
-  const chapterSel = document.getElementById('suggestChapter');
-  chapterSel.innerHTML = '<option value="">整站 / 不确定</option>' +
-    SUGGEST_CHAPTERS.map(c => '<option value="' + c.key + '">' + c.label + '</option>').join('');
+  /* 分类 · 第几章 → 胶囊面板（和纠错弹窗同一套 .cat-picker 样式）。 */
+  const chapterPanel = document.getElementById('suggestChapterPanel');
+  chapterPanel.innerHTML = '';
+  chapterPanel.appendChild(suggestMakeChip('', '整站 / 不确定', 'is-blank'));
+  SUGGEST_CHAPTERS.forEach(c => chapterPanel.appendChild(suggestMakeChip(c.key, c.label, '')));
+  suggestSetPicker('chapter', '');
 
-  chapterSel.addEventListener('change', () => {
+  bindSuggestPicker('chapter', () => {
     setSuggestStatus('', '');
     loadSuggestPlaces(false);
   });
-  document.getElementById('suggestPlace').addEventListener('change', updateSuggestWhere);
+  bindSuggestPicker('place', updateSuggestWhere);
 
   const contentEl = document.getElementById('suggestContent');
   contentEl.addEventListener('input', () => {
@@ -788,7 +892,9 @@ async function openSuggestModal() {
   const chapterSel = document.getElementById('suggestChapter');
   const here = currentSuggestChapter();
   const matched = SUGGEST_CHAPTERS.find(c => c.key === here);
-  chapterSel.value = matched ? matched.key : '';
+  suggestSetPicker('chapter', matched ? matched.key : '');
+  suggestSetPickerOpen('chapter', false);
+  suggestSetPickerOpen('place', false);
 
   openModal('suggestModal');
 
